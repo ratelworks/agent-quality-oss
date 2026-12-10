@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// doclang-serializer.ts — 문서 본문을 DocLang 0.9 XML 로 적는다.
+// doclang-serializer.ts — 문서 본문을 DocLang 0.11 XML 로 적는다.
 //
 // DocLang(https://www.doclang.ai/)은 표의 머리칸·채워야 할 빈칸 같은 구조를 다른 프로그램과
 // AI 에 그대로 전달하기 위한 문서 형식이다. Markdown 본문과 같은 내용을 담되, 빈칸은
 // class="fillable" 로 표시한다. 규격의 낱말(요소 이름)은 이 파일에만 둔다.
 //
-// 0.9 는 <content> 밖의 연속 공백·줄바꿈을 한 칸으로 읽는다 — 여러 줄 값은 <content> 로 감싼다.
+// 0.9 부터 <content> 밖의 연속 공백·줄바꿈을 한 칸으로 읽는다 — 여러 줄 값은 <content> 로 감싼다.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { DocumentBody } from "./document-body.js";
@@ -13,7 +13,7 @@ import { groupPairs, isBlockField, listItems, rowTable, scalarText, textLines, s
 import type { DraftField } from "./draft.js";
 
 // ───── 상수 ─────
-export const DOCLANG_VERSION = "0.9";
+export const DOCLANG_VERSION = "0.11";
 export const DOCLANG_NAMESPACE = "https://www.doclang.ai/ns/v0";
 const TAG = {
   root: "doclang",
@@ -80,7 +80,7 @@ function fieldItems(field: DraftField): string[] {
   return [item(field.label, scalarText(field))];
 }
 
-/** 문서 본문을 DocLang 0.9 로 */
+/** 문서 본문을 DocLang 0.11 로 */
 export function serializeToDoclang(body: DocumentBody, classification: string | null): string {
   const custom = element(
     TAG.custom,

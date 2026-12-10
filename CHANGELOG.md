@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 변경
 
+- **정본 DocLang 판을 0.9 에서 0.11 로 올렸습니다.** 정본(`.dclx`)과 `doclang` 형식 글의 뿌리 `version` 이 `0.11` 이 되고, 꾸러미의 `[Content_Types].xml` 은 공식 도구 0.11 처럼 실제로 든 확장자(rels)만 선언합니다 — 같은 문서면 공식 `doclang pack` 0.11 과 꾸러미 부분·순서·내용이 같습니다. 문서 내용과 줄바꿈 처리(`<content>`)는 바뀌지 않습니다. 정본을 받아 읽는 쪽이 판을 0.9 로 고정해 검사하고 있다면 0.11 검증기로 바꿔야 합니다.
 - **예전 공통 접두 `cc:` 를 걷었습니다(호환 주의).** 문맥(`@context`)의 `Project`·`Site`·`Person`·`Organization`·`Document`·`Equipment` 와 관계 `partOf`·`operatedBy`·`managedBy`·`locatedAt` 이 `cc:`(`https://construction.ratelworks.org/ontology/v1/`) 대신 이 저장소의 `quality:` 주소로 풀리고, 그 주소의 `owl:imports` 도 뺐습니다. 노드 파일은 짧은 이름을 쓰므로 바뀌지 않습니다. 다른 영역(안전·환경·공정)과는 국토교통부 건설정보분류체계 공종(W) 코드 대응(`src/ontology/standard-bridge.json`)으로 만납니다.
 
 ## [1.0.0] — 2026-11-22
