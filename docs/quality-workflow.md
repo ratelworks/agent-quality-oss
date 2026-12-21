@@ -25,7 +25,7 @@
 {"workType":"콘크리트 타설","stage":"before","projectName":"견본 공사","locationAndPart":"가 구역","workQuantity":"240㎥"}
 ```
 
-`stage`는 전·중·후에 각각 `before`·`during`·`after`를 쓴다. 거푸집 해체 직전처럼 같은 시점 안에서도 구별해야 할 때는 `inspectionPoint`에 `inspection.formwork_stripping`처럼 검측점 하나를 지정한다. 전체 목록은 `profile.inspectionCheckpoints`에 있다. 부재별 도면과 현장 확인 기록을 받았을 때는 [검측 자료 연동](inspection-evidence.md)의 `review_inspection_evidence`로 위치와 자료 출처를 먼저 대조한다.
+`stage`는 전·중·후에 각각 `before`·`during`·`after`를 쓴다. 거푸집 해체 직전처럼 같은 시점 안에서도 구별해야 할 때는 `inspectionPoint`에 `inspection.formwork_stripping`처럼 검측점 하나를 지정한다. 전체 목록은 `profile.inspectionCheckpoints`에 있다. 직접 작성한 [현장 검측표](inspection-evidence.md)로 실측값을 대조하고 재검측을 기록한다. 부재별 대조 자료가 있으면 가져올 수 있다.
 
 ## 2. 반입한 자재와 서류 대조
 

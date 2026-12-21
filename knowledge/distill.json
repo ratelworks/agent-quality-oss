@@ -45,7 +45,7 @@
       "roles": [
         "quality"
       ],
-      "work": "부재별 검측 결과와 서류 초안 연결",
+      "work": "현장 검측표와 선택 연동 자료 대조, 서류 초안과 재검측 연결",
       "owner": "code",
       "status": "partial",
       "knowledge": [
@@ -55,6 +55,8 @@
         "docs/inspection-evidence.md"
       ],
       "files": [
+        "src/lib/inspection-record.ts",
+        "src/lib/inspection-import.ts",
         "src/tools/review-inspection-evidence.ts",
         "src/tools/review-inspection-followup.ts",
         "src/tools/review-quality-document.ts",
@@ -65,6 +67,7 @@
       "tests": [
         "tests/inspection-evidence.test.mjs",
         "tests/inspection-followup.test.mjs",
+        "tests/inspection-standalone.test.mjs",
         "tests/document-cells.test.mjs",
         "tests/quality-workflow.test.mjs"
       ],

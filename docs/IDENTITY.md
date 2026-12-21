@@ -100,8 +100,8 @@
 
 | 도구 | 역할 |
 |---|---|
-| [`review_inspection_followup`](inspection-evidence.md) | 동일한 부재·시방 기준에서 재측정값 대조와 미결 질문 |
-| [`review_inspection_evidence`](inspection-evidence.md) | 부재별 대조 결과에서 검측 기준과 서류 초안 추출, 현장 대조표와 검토 요약에서 미결 항목 구분 |
+| [`review_inspection_followup`](inspection-evidence.md) | 같은 검측 대상과 기준으로 재측정값 대조와 미결 질문 |
+| [`review_inspection_evidence`](inspection-evidence.md) | 직접 쓴 검측표나 부재별 대조 결과로 서류 초안 작성, 현장 대조표와 검토 요약에서 미결 항목 구분 |
 | `generate_quality_document` | 입력값을 양식 구조대로 옮긴 본문 — 정본 .dclx(DocLang 0.11 아카이브, 기본) · 정본에서 만든 한글(HWPX) 파일 · Markdown · DocLang 글. 문장을 짓지 않고, 빈칸은 비워 둔 채 무엇을 적을지 알린다 |
 | `review_quality_document` | 본문·입력값 검토 — 빈 필수 항목, 숫자·선택지·날짜 형식, 인용한 조문의 실존. 통과해도 담당자 검토와 서명이 남는다 |
 | `export_quality_document` | 이미 쓴 본문(직접 쓴 것·AI 가 쓴 것)을 한글 파일로 저장 — 작성 안내 줄은 뺀다 |

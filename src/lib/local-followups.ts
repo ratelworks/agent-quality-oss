@@ -4,6 +4,7 @@ import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, unlinkSync,
 import { basename, join } from "node:path";
 import { z } from "zod";
 import { getStorageRoot } from "../config/paths.js";
+import { FIELD_SCHEMA, isFieldRecord, reviewFieldRecord } from "./inspection-record.js";
 import { canonicalize } from "./response.js";
 import { compareInspection } from "../tools/review-inspection-followup.js";
 
@@ -34,6 +35,10 @@ function hash(value: unknown) {
 
 // 행 순서나 원도면 목록의 순서가 달라도 같은 원자료다.
 function identity(initial: Entry["initial"]) {
+  if (initial.schema === FIELD_SCHEMA) {
+    const { project, inspectionId } = reviewFieldRecord(initial).trace;
+    return hash([FIELD_SCHEMA, project, inspectionId]);
+  }
   const { trace, checks, recordDigest, drawingDigest } = initial;
   const location = trace && typeof trace === "object" && !Array.isArray(trace)
     ? { ...trace, sources: Array.isArray(trace.sources) ? [...trace.sources].sort() : trace.sources } : trace;
@@ -75,8 +80,23 @@ function summary(data: Entry) {
     afterPhotos: reinspection?.photoRefs ?? [] };
 }
 
+// 직접 작성한 검측표는 현장과 기록 위치를 한 번만 받는다.
+function fromSheet(input: unknown) {
+  if (!input || typeof input !== "object" || !("op" in input)) return input;
+  const opening = input.op === "open";
+  const sheet = opening && "initial" in input ? input.initial
+    : input.op === "reinspect" && "current" in input ? input.current : undefined;
+  if (!isFieldRecord(sheet)) return input;
+  const key = opening ? "sourceRef" : "evidenceRef";
+  const filled: Record<string, unknown> = { project: sheet.project, [key]: sheet.recordRef, ...input };
+  if (filled[key] !== sheet.recordRef || filled.project !== sheet.project) {
+    throw new Error("검측표에 적은 현장과 기록 위치를 사용하세요.");
+  }
+  return filled;
+}
+
 export function localFollowup(input: unknown) {
-  const parsed = command.safeParse(input);
+  const parsed = command.safeParse(fromSheet(input));
   if (!parsed.success) throw new Error("명령과 현장·담당자·기한·원본·증빙을 확인하세요. " +
     parsed.error.issues.map((e) => e.path.join(".")).join(", "));
   const args = parsed.data;
@@ -121,6 +141,14 @@ export function localFollowup(input: unknown) {
 }
 
 function sameAssignment(saved: Entry, request: Extract<z.infer<typeof command>, { op: "open" }>) {
+  if (request.initial.schema === FIELD_SCHEMA) {
+    // 검측 번호가 같아도 원본을 바꾼 요청은 재전송이 아니다.
+    const content = (data: Entry["initial"]) => {
+      const { trace, checks } = reviewFieldRecord(data);
+      return hash([trace, checks.map(canonicalize).sort()]);
+    };
+    if (content(saved.initial) !== content(request.initial)) return false;
+  }
   return saved.assignee === request.assignee && saved.dueOn === request.dueOn && saved.sourceRef === request.sourceRef &&
     identity(saved.initial) === identity(request.initial) && hash(saved.beforePhotos) === hash(request.photoRefs);
 }

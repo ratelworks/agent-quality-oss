@@ -201,7 +201,7 @@ Claude Desktop 이나 Codex 에서 자연어로 요청합니다.
 | **3. 양식·근거 조립** | 문서 양식 구조(23종) + 적용 근거 패키지 조립 | `get_itp_schema` 외 양식 23종 · `compile_document_references`(제네릭, 23종 전부) · `compile_ncr_references` 외 전용 7종 · `render_quality_form` |
 | **3+. 원스톱 체인** | 위 2~3단계를 한 번에 — 검측 준비·시험계획·성적서 검토·부적합 처리·일일 브리핑 | `chain_quality_inspection` · `chain_quality_test_plan` · `chain_test_report_review` · `chain_nonconformance_report` · `chain_daily_quality_briefing` |
 | **4. 정량 판정** | 시험 관측값 합격 여부 · 타설 전 조건(서중·한중·운반시간) · 리스크·부적합 추론 (코드 계산) | `evaluate_observation` · `evaluate_pour_conditions` · `infer_quality_risks` · `explain_quality_decision_path` |
-| **검측 자료 인계** | 도면·부재·검측 대조와 초안, 담당자 질문과 재측정 이력 | [`review_inspection_evidence` · `review_inspection_followup` · 로컬 기록](docs/inspection-evidence.md) |
+| **현장 검측** | 직접 쓴 검측표 또는 외부 자료 대조와 초안, 담당자 질문과 재측정 이력 | [`review_inspection_evidence` · `review_inspection_followup` · 로컬 기록](docs/inspection-evidence.md) |
 | **5. 작성 컨텍스트** | 입력값 + 양식 구조 + 근거 → LLM 작성 컨텍스트 | `compose_writing_context` |
 | **5+. 문서 본문** | 입력값을 양식 구조대로 옮긴 정본(.dclx — DocLang 아카이브) · 정본에서 만든 한글 파일(서식 원본을 실은 법정 문서는 그 서식의 칸에 채움) · 빠진 항목·날짜·인용 조문 검토 · 이미 쓴 본문을 한글 파일로 저장 | `generate_quality_document` · `review_quality_document` · `export_quality_document` |
 | **6. 검수** | 근거 우선순위 · 인용 실존 · 서식 명칭 검증 | `map_quality_basis` · `verify_quality_basis` · `verify_form_reference` |
@@ -210,15 +210,27 @@ Claude Desktop 이나 Codex 에서 자연어로 요청합니다.
 
 전체 도구 **64개** 목록·설명은 `node build/cli.js tools` 로 확인하세요.
 
-### 검측 결과를 서류로 옮기기
+### 현장 검측표로 바로 시작하기
 
-CASK 부재별 대조 결과를 받으면 서류에 옮길 수 있는 기준과 원본을 다시 확인할 항목을 구분합니다. 아래 예제는 피복두께가 기준에 미달하고 간격 측정이 빠진 경우입니다.
+품질관리 도구만 설치하면 현장에서 적은 검측표로 검측 서류 작성과 재확인 기록을 관리할 수 있습니다. 별도 서버, 도면 프로그램, 회사 계정이 필요하지 않습니다. 다음은 설치 후 실행하는 가상 예제입니다.
 
 ```sh
-node build/cli.js call review_inspection_evidence --inputJson - < examples/inspection-evidence.json
+agent-quality-oss call review_inspection_evidence --inputJson - <<'JSON'
+{
+  "schema": "quality.inspection/1",
+  "project": "예제 현장", "inspectionId": "검측-01",
+  "location": "1층 A구획 B-01", "workType": "철근 배근", "recordRef": "검측표 1호",
+  "items": [
+    {"id":"1", "name":"피복두께", "basis":"예제 시방 3쪽", "unit":"mm", "min":40, "actual":37},
+    {"id":"2", "name":"철근 간격", "basis":"예제 시방 3쪽", "unit":"mm", "max":200, "actual":null}
+  ]
+}
+JSON
 ```
 
-`result.recheck`에서 원기록을 확인하고 `result.drafts`의 한 건을 `generate_quality_document`에 넘기세요. 검사 결과와 서명은 담당자가 채웁니다. [입력 규격과 사용 예](docs/inspection-evidence.md)에서 현장 대조표와 Cooper 요약을 처리하는 방법도 확인할 수 있습니다.
+피복두께가 예제 기준에 못 미치고 간격은 미측정이므로 `result.recheck`에 두 항목이 남습니다. `result.drafts`에서 검측 체크리스트나 검측요청서 초안을 골라 `generate_quality_document`에 넘기세요. 검사 결과와 서명은 담당자가 채웁니다.
+
+[재측정과 담당자 확인 예제](docs/inspection-evidence.md)에서 기한과 증빙을 이 컴퓨터에 기록하는 방법을 확인하세요. 외부 검측 자료를 가져오는 방법도 별도로 안내합니다.
 
 ## 신뢰성 — 근거 등급
 

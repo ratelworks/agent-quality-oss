@@ -1,0 +1,12 @@
+{
+  "schema": "quality.inspection/1",
+  "project": "예제 현장",
+  "inspectionId": "검측-01",
+  "location": "1층 A구획 B-01",
+  "workType": "철근 배근",
+  "recordRef": "검측표 1호",
+  "items": [
+    {"id": "1", "name": "피복두께", "basis": "예제 시방 3쪽", "unit": "mm", "min": 40, "actual": 37},
+    {"id": "2", "name": "철근 간격", "basis": "예제 시방 3쪽", "unit": "mm", "max": 200, "actual": null}
+  ]
+}

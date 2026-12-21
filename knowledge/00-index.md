@@ -14,13 +14,17 @@
 
 [원문] 2026-12-21 확인. 문서 필드는 `src/schemas/document-schemas.json`의 inspection_checklist와 inspection_request를 따른다. 입력 규격은 [검측 자료 연동](../docs/inspection-evidence.md)의 1판을 따른다.
 
-해석 선택 — 도면 부재·출처와 기록의 연결이 확인되는 범위에서만 기준을 옮긴다. 평균과 개별 결과를 별도 보존하고 기준 누락, 불일치, 미결 질문은 원자료로 돌아갈 수 있게 남긴다. 문서의 검사 결과·판정·서명은 담당자가 확인한다. 질문 수나 재검토 건수로 적합성을 판단하지 않는다.
+해석 선택 — 기본 입력은 현장 검측표다. 현장·검측 번호·위치·공종과 항목별 명칭·기준·단위·출처를 고정하고 매번 새 검측 기록을 받는다. 실측값이 없으면 미측정으로 남긴다. 외부 서비스나 도면 판독 결과 없이 검측과 재검측, 서류 작성, 로컬 기록이 가능해야 한다.
+
+사례 직접검측: 가상 검측표에 피복두께 37mm(예제 하한 40mm), 간격 미측정 → 재확인 2건. 같은 기준으로 42mm·190mm(예제 상한 200mm) 재측정 → 담당자 확인 대기 ([입력](../examples/inspection.json)과 [재검측](../examples/reinspection.json)).
+
+해석 선택 — 외부 부재별 자료를 받는 경우 도면 부재·출처와 기록의 연결이 확인되는 범위에서만 기준을 옮긴다. 평균과 개별 결과를 별도 보존하고 기준 누락, 불일치, 미결 질문은 원자료로 돌아갈 수 있게 남긴다. 문서의 검사 결과·판정·서명은 담당자가 확인한다. 질문 수나 재검토 건수로 적합성을 판단하지 않는다.
 
 해석 선택 — 필수 표는 각 행의 핵심 열에 내용이 있는지 본다. 시점에 따라 나중에 적는 결과와 서명은 자동 입력하지 않는다. 시험 빈도 보완을 거쳐 생성과 검수에 같은 값을 쓴다.
 
-해석 선택 — 현장·도면·부재·시료가 같은 재검측본만 대조한다. 기준이 달라지거나 항목이 사라지면 보류한다. 직무별 참고 자료는 시방 기준이 될 수 없다.
+해석 선택 — 부재별 연동은 현장·도면·부재·시료가 같은 재검측본만 대조한다. 기준이 달라지거나 항목이 사라지면 보류한다. 직무별 참고 자료는 시방 기준이 될 수 없다.
 
-지금 코드 — 있음. `src/tools/review-inspection-followup.ts`, `tests/inspection-followup.test.mjs`, `src/tools/review-inspection-evidence.ts`, `src/tools/review-quality-document.ts`, `tests/inspection-evidence.test.mjs`
+지금 코드 — 있음. `src/lib/inspection-record.ts`, `src/lib/inspection-import.ts`, `tests/inspection-standalone.test.mjs`, `src/tools/review-inspection-followup.ts`, `tests/inspection-followup.test.mjs`, `src/tools/review-inspection-evidence.ts`, `src/tools/review-quality-document.ts`, `tests/inspection-evidence.test.mjs`
 
 ## 1-3. 시험성적서 관측값
 

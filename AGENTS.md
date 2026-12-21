@@ -11,6 +11,9 @@ points, and form structures over KCS/KDS standards, Quality Management Guideline
 engineers (감리원). The goal is to mount a veteran quality-manager layer onto the LLM,
 not to build a simple retriever.
 
+- **Standalone use is the default.** Keep direct field input, local storage, CLI and MCP
+  usable without other products, service accounts or proprietary record formats. Treat
+  integrations as optional inputs. Test both paths when changing inspection workflows.
 - **Surfaces**: MCP server (stdio, `npm run mcp:start`) + CLI (`npm run cli`)
 - **The human stays in charge**: the tool drafts and reviews; engineering judgement and
   sign-off remain with the QC manager / supervision engineer

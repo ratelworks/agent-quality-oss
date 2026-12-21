@@ -6,9 +6,13 @@
 npm install && npm run build
 ```
 
-## 검측 인계 예제
+## 현장 검측 예제
 
-[`inspection-evidence.json`](inspection-evidence.json)은 가상 부재의 피복두께와 철근 간격을 대조한 결과입니다. [검측 자료 연동](../docs/inspection-evidence.md)의 명령으로 서류 초안과 재확인 항목을 확인합니다.
+[`inspection.json`](inspection.json)에 현장 기준과 실측값을 직접 적고 [`reinspection.json`](reinspection.json)으로 재측정 결과를 대조합니다. 별도 계정이나 프로그램이 필요하지 않습니다. [실행 방법](../docs/inspection-evidence.md)
+
+## 선택 사항 — 외부 자료
+
+[`inspection-evidence.json`](inspection-evidence.json)은 가상 부재의 피복두께와 철근 간격을 대조한 결과입니다. [현장 검측표 작성과 재확인](../docs/inspection-evidence.md)의 명령으로 서류 초안과 재확인 항목을 확인합니다.
 
 ## CLI 스크립트
 

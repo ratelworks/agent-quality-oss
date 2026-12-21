@@ -161,12 +161,10 @@ const defaultArgs: Record<string, Record<string, unknown>> = {
   compile_inspection_references: { workType: '콘크리트 타설' },
   compile_ncr_references: { ncrId: 'ncr.slump_too_high' },
   evaluate_observation: { observation: '슬럼프 210mm, 호칭 슬럼프 150mm', criterionId: 'criteria.slump_tolerance' },
-  review_inspection_evidence: {
-    schema: 'cask.qc-audit/1', reviewOnly: true, canStart: false, recheck: ['a'],
-    checks: [{ id: 'a', kind: 'cover', lot: '구획 1', ref: '검측표 1행', basis: null, status: '보류', facts: { reason: '근거 누락' } }],
-  },
+  review_inspection_evidence: JSON.parse(readFileSync(new URL('../examples/inspection.json', import.meta.url), 'utf8')),
   review_inspection_followup: {
-    initial: JSON.parse(readFileSync(new URL('../examples/inspection-evidence.json', import.meta.url), 'utf8')),
+    initial: JSON.parse(readFileSync(new URL('../examples/inspection.json', import.meta.url), 'utf8')),
+    current: JSON.parse(readFileSync(new URL('../examples/reinspection.json', import.meta.url), 'utf8')),
   },
   evaluate_pour_conditions: { dailyMeanTemp: 27, ambientTemp: 29, mixToPlacementEndMinutes: 80, concreteTemp: 32 },
   verify_quality_basis: {

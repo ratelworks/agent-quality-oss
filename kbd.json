@@ -20,6 +20,8 @@
     "src/knowledge/work-tests.ts",
     "src/lib/document-body.ts",
     "src/lib/draft.ts",
+    "src/lib/inspection-import.ts",
+    "src/lib/inspection-record.ts",
     "src/lib/material-receipt.ts",
     "src/lib/nonconformance-followup.ts",
     "src/lib/plan-rows.ts",
