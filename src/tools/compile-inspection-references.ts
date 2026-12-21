@@ -1,4 +1,4 @@
-import { obligationBlock } from './_compile-common.js';
+import { INSPECTION_STAGES, inspectionStage, type InspectionStage, obligationBlock } from './_compile-common.js';
 import { resolveWorkType } from '../ontology/resolver.js';
 import { getSchema } from '../schemas/loader.js';
 import { buildResponse } from './_response.js';
@@ -14,7 +14,7 @@ export const spec: ToolSpec = {
     type: 'object',
     properties: {
       workType: { type: 'string', description: '공종' },
-      stage: { type: 'string', description: 'before | during | after (선택)' },
+      stage: { type: 'string', enum: INSPECTION_STAGES, description: '검측 전·중·후 (선택)' },
     },
     required: ['workType'],
   },
@@ -22,14 +22,14 @@ export const spec: ToolSpec = {
 
 export interface CompileInspectionArgs {
   workType: string;
-  stage?: 'before' | 'during' | 'after';
+  stage?: InspectionStage;
 }
 
 export function run(args: CompileInspectionArgs, graph: OntologyGraph) {
   const { workType, stage } = args ?? ({ workType: '' } as CompileInspectionArgs);
   if (!workType) throw new Error('workType은 필수입니다.');
 
-  const workId = graph.get(workType) ? workType : resolveWorkType(graph, workType)?.id;
+  const workId = resolveWorkType(graph, workType)?.id;
   if (!workId) {
     return buildResponse(
       'compile_inspection_references',
@@ -44,7 +44,7 @@ export function run(args: CompileInspectionArgs, graph: OntologyGraph) {
   const n1 = graph.neighbors(workId);
   let checkpoints = n1['hasInspectionCheckpoint'] ?? [];
   if (stage) {
-    checkpoints = checkpoints.filter((c) => c.meta?.['stage'] === stage);
+    checkpoints = checkpoints.filter((c) => c.meta?.['stage'] === inspectionStage(stage));
   }
 
   const allEvidence = new Map<string, { id: string; name: string; mandatory: boolean }>();
@@ -114,5 +114,6 @@ export function run(args: CompileInspectionArgs, graph: OntologyGraph) {
       [...new Set(basisIds)].map((id) => ({ type: 'ontology' as const, id, priority: 1 })),
       schemaLegalBasisRefs(graph, 'inspection_checklist'),
     ),
+    checkpoints.length ? undefined : { required: true, reason: '해당 공종과 시점의 검측 항목을 확인하세요.' },
   );
 }

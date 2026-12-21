@@ -65,13 +65,18 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
       name: r.name,
       severity: (r.meta?.["severity"] as string | undefined) ?? null,
     }));
-    const inspections = (n["hasInspectionCheckpoint"] ?? []).map((i) => ({
-      ...checkpointView(i),
-      timing: (i.meta?.["timing"] as string | undefined) ?? null,
-    }));
+    const inspections = (n["hasInspectionCheckpoint"] ?? []).map((i) => {
+      const point = checkpointView(i);
+      return { ...point, timing: point.stage };
+    });
 
     const tests: BriefingCard["tests"] = [];
     const requiredDocs = new Map<string, { id: string; name: string }>();
+    for (const point of inspections) {
+      for (const doc of graph.neighbors(point.id)["requiresEvidence"] ?? []) {
+        requiredDocs.set(doc.id, { id: doc.id, name: doc.name });
+      }
+    }
     for (const m of n["usesMaterial"] ?? []) {
       const mn = graph.neighbors(m.id);
       for (const t of mn["requiresTest"] ?? []) {
@@ -120,7 +125,7 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
         }
       : {}),
     usage:
-      "공종 카드별로 ① risks 를 아침 회의에서 공유 ② inspections 의 timing 으로 검측 신청 시점 확인 (요청 시점은 현장 검측업무지침·계약에 따름) ③ tests·requiredDocs 로 오늘 챙길 시험·서류 준비. 시행은 현장 판단.",
+      "공종 카드별로 ① risks 를 아침 회의에서 공유 ② inspections 의 stage 로 검측 단계 확인 (요청 시점은 현장 검측업무지침·계약에 따름) ③ tests·requiredDocs 로 오늘 챙길 시험·서류 준비. 시행은 현장 판단.",
   };
 
   return buildResponse(
@@ -132,6 +137,7 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
       ...basisGroups,
       cards.flatMap((c) => [
         ...c.risks.map((r) => ({ type: "ontology", id: r.id, priority: 2 }) as BasisRef),
+        ...c.requiredDocs.map((d) => ({ type: "ontology", id: d.id, priority: 2 }) as BasisRef),
         ...c.inspections.map((i) => ({ type: "ontology", id: i.id, priority: 2 }) as BasisRef),
       ]),
     ),

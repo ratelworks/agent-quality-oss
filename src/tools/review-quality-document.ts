@@ -59,20 +59,44 @@ export interface ReviewDocumentArgs {
 
 const squash = (s: string): string => s.replace(/\s+/g, "");
 
-/** 본문의 "| 항목 | 내용 |" 줄을 읽어 항목 이름 → 내용 */
+/** 입력 문서의 표에서 이스케이프한 구분자는 셀 내용으로 보존한다. */
+function tableRow(line: string): string[] {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("|") || /^\|[\s:|-]+\|$/.test(trimmed)) return [];
+  return trimmed.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => cell.trim());
+}
+
 function pairRows(markdown: string): Map<string, string> {
   const rows = new Map<string, string>();
   for (const line of markdown.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("|") || /^\|[\s:|-]+\|$/.test(trimmed)) continue;
-    const cells = trimmed
-      .replace(/^\|/, "")
-      .replace(/\|$/, "")
-      .split(/(?<!\\)\|/)
-      .map((c) => c.trim());
+    const cells = tableRow(line);
     if (cells.length === 2 && cells[0]) rows.set(squash(cells[0]), cells[1] ?? "");
   }
   return rows;
+}
+
+function checklistGaps(markdown: string): string[] {
+  const gaps: string[] = [];
+  let item = -1, criterion = -1, row = 0;
+  for (const line of markdown.split("\n")) {
+    if (!line.trim().startsWith("|")) {
+      item = -1;
+      continue;
+    }
+    const cells = tableRow(line).map(squash);
+    if (!cells.length) continue;
+    const header = cells.indexOf("검사항목");
+    if (header >= 0) {
+      item = header;
+      criterion = cells.findIndex((s) => s.startsWith("검사기준"));
+    } else if (item >= 0) {
+      row++;
+      if (!cells[item]) gaps.push(`검측표 ${row}행 > 검사항목`);
+      if (!cells[criterion]) gaps.push(`검측표 ${row}행 > 검사기준`);
+    }
+  }
+  if (!row) gaps.push("검측표의 검사항목과 검사기준");
+  return gaps;
 }
 
 export function run(args: ReviewDocumentArgs, graph: OntologyGraph) {
@@ -97,7 +121,10 @@ export function run(args: ReviewDocumentArgs, graph: OntologyGraph) {
 
   // 1·2) 입력값 — 필수 항목과 형식
   if (hasValues) {
-    for (const f of body.draft.missingRequired) add(SEVERITY.ERROR, "missing_required", `${f.sectionTitle} > ${f.label}`, `필수 항목이 비어 있습니다.${f.note ? ` ${f.note}` : ""}`);
+    for (const f of body.draft.missingRequired) {
+      const messages = f.missingCells ?? [`필수 항목이 비어 있습니다.${f.note ? ` ${f.note}` : ""}`];
+      for (const message of messages) add(SEVERITY.ERROR, "missing_required", `${f.sectionTitle} > ${f.label}`, message);
+    }
     for (const f of body.draft.fields) for (const p of f.problems) add(SEVERITY.ERROR, "format", `${f.sectionTitle} > ${f.label}`, p);
     for (const f of body.draft.fields) for (const c of f.checks ?? []) add(SEVERITY.WARNING, "inconsistent", `${f.sectionTitle} > ${f.label}`, c);
     if (body.draft.unknownKeys.length > 0) {
@@ -107,6 +134,11 @@ export function run(args: ReviewDocumentArgs, graph: OntologyGraph) {
 
   // 1) 본문 — 직접 쓴 본문이면 필수 항목이 들어 있는지 본다
   if (givenBody) {
+    if (docId === "inspection_checklist") {
+      for (const where of checklistGaps(givenBody)) {
+        add(SEVERITY.ERROR, "empty_in_body", where, "검측 항목과 기준을 본문 표에서 확인할 수 없습니다.");
+      }
+    }
     const rows = pairRows(givenBody);
     const text = squash(givenBody);
     for (const f of body.draft.fields.filter((x) => x.required)) {

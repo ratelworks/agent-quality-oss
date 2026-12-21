@@ -9,6 +9,7 @@
 // 도구 선택 정확도를 떨어뜨린다 (자매 safety-oss 의 assemble_doc_context 패턴과 정합).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { resolveWorkType } from "../ontology/resolver.js";
 import { obligationBlock } from './_compile-common.js';
 import { getSchema, listSchemaIds } from "../schemas/loader.js";
 import { buildResponse } from "./_response.js";
@@ -91,9 +92,7 @@ export function run(args: CompileDocumentArgs, graph: OntologyGraph): ToolRespon
     risks: WorkContextItem[];
   } | null = null;
   if (workType) {
-    const w =
-      graph.get(workType) ??
-      graph.all("WorkType").find((e) => e.name === workType || (e.aliases ?? []).includes(workType));
+    const w = resolveWorkType(graph, workType);
     if (w && w.type === "WorkType") {
       const n = graph.neighbors(w.id);
       const lite = (arr: { id: string; name: string }[] | undefined): WorkContextItem[] =>
@@ -116,7 +115,7 @@ export function run(args: CompileDocumentArgs, graph: OntologyGraph): ToolRespon
   }
 
   const result = {
-    ...obligationBlock([`document:${schema.id}`, ...(workType ? [`work:${workType}`] : [])]),
+    ...obligationBlock([`document:${schema.id}`, ...(workContext ? [`work:${workContext.workType.id}`] : [])]),
     document: {
       schemaId: schema.id,
       title: schema.title,
@@ -139,5 +138,6 @@ export function run(args: CompileDocumentArgs, graph: OntologyGraph): ToolRespon
     basisRefs.length > 0
       ? basisRefs
       : [{ type: "schema_meta", id: docId, priority: 2, note: "문서 양식 스키마" }],
+    workType && !workContext ? { required: true, reason: "대상 공종을 확인하세요." } : undefined,
   );
 }

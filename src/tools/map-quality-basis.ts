@@ -71,7 +71,7 @@ export function run(args: MapBasisArgs, graph: OntologyGraph) {
 
   const resolvedIds: string[] = [];
   if (workType) {
-    const id = graph.get(workType) ? workType : resolveWorkType(graph, workType)?.id;
+    const id = resolveWorkType(graph, workType)?.id;
     if (id) resolvedIds.push(id);
   }
   if (material) {
@@ -126,7 +126,11 @@ export function run(args: MapBasisArgs, graph: OntologyGraph) {
     appliesWhen: 'concrete' | 'all';
   }
 
-  // 콘크리트 컨텍스트일 때만 mix_design·구조도면을 후보화 (그 외 공종에 잘못 추천 방지)
+  // 철근·거푸집처럼 검측에 구조도면이 필요한 공종도 포함한다.
+  const requiresDrawing = resolvedIds.some((id) =>
+    graph.neighbors(id)['hasInspectionCheckpoint']?.some((point) =>
+      point.relations?.['requiresEvidence']?.includes('doc.structural_drawing')));
+
   const isConcreteContext = resolvedIds.some(
     (id) =>
       id === 'work.concrete_placement' ||
@@ -165,7 +169,7 @@ export function run(args: MapBasisArgs, graph: OntologyGraph) {
       type: 'project_specification',
       priority: PRIORITY.project_specification,
       reason: '구조 도면의 설계 값은 콘크리트·구조 판정의 계약 기준',
-      appliesWhen: 'concrete',
+      appliesWhen: requiresDrawing ? 'all' : 'concrete',
     },
   ];
   const projectDocCandidates: DocCandidate[] = allDocCandidates.filter(

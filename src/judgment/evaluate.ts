@@ -157,6 +157,7 @@ export function evaluate(
   // 문장이 판정하면 안 되는 상태를 말하면(어림한 수·다른 단위계·판정 재령 밖·기준 밖 대상) 값을 읽기 전에 멈춘다
   const veto = findVeto(observationText, {
     operator: meta.operator,
+    threshold: meta.threshold,
     unit: meta.unit ?? null,
     outOfScopeKeywords: stringList((meta as { outOfScopeKeywords?: unknown }).outOfScopeKeywords),
     inScopeKeywords: stringList((meta as { inScopeKeywords?: unknown }).inScopeKeywords),

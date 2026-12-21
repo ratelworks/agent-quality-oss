@@ -1,3 +1,4 @@
+import { resolveWorkType } from '../ontology/resolver.js';
 import { getSchema } from '../schemas/loader.js';
 import { buildResponse } from './_response.js';
 import { mergeBasis, schemaLegalBasisRefs } from "./_compile-common.js";
@@ -56,7 +57,8 @@ export function run(args: CompileNcrArgs, graph: OntologyGraph) {
   } else if (testId) {
     ncrIds = (graph.neighbors(testId)['possibleNonconformance'] ?? []).map((n) => n.id);
   } else if (workType) {
-    const workEntity = graph.get(workType);
+    const workId = resolveWorkType(graph, workType)?.id;
+    const workEntity = workId && graph.get(workId);
     if (workEntity) {
       for (const r of workEntity.relations?.['hasQualityRisk'] ?? []) {
         const riskE = graph.get(r);

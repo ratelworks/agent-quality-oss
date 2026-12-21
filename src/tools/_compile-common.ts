@@ -54,6 +54,13 @@ export function schemaLegalBasisRefs(
 
 /** 여러 도구 응답의 basis 를 id 기준 dedup 병합 (체인 도구용 — 우선순위 낮은 값 유지) */
 /** 검측 지점을 응답에 싣는 모양 — 이름만이 아니라 확인 기준(표준시방서와 대조한 내용)을 함께 준다 */
+export const INSPECTION_STAGES = ['before', 'during', 'after', 'pre', 'post'] as const;
+export type InspectionStage = (typeof INSPECTION_STAGES)[number];
+
+export function inspectionStage(stage?: InspectionStage) {
+  return stage === 'pre' ? 'before' : stage === 'post' ? 'after' : stage;
+}
+
 export interface CheckpointView {
   id: string;
   name: string;

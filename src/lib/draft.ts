@@ -50,6 +50,8 @@ export interface DraftField {
   /** 정리한 값 — 한 줄·여러 줄·숫자·날짜·선택은 글자, 목록은 글자 목록, 묶음은 항목별 글자, 표는 그 목록 */
   value: DraftValue;
   filled: boolean;
+  /** 값이 있는 행에서 확인해야 하는 빈칸. 초안은 저장할 수 있다. */
+  missingCells?: string[];
   /** 형식에 맞지 않는 점 (숫자 칸에 글자, 선택지에 없는 값 등) */
   problems: string[];
   /** 작성 안내로 덧붙일 말 — 원문에서 찾은 후보 등 (형식 문제가 아니라 파일 만들기를 막지 않는다) */
@@ -256,6 +258,16 @@ export function normalizeDraft(schema: DocumentSchema, input: unknown): Normaliz
 
       const problems: string[] = [];
       const normalized = normalizeValue(field, kind, columns, value, problems);
+      const missingCells: string[] = [];
+      if (schema.id === "inspection_checklist" && field.name === "items" && Array.isArray(normalized)) {
+        normalized.forEach((row, i) => {
+          for (const key of ["checkItem", "criterion"]) {
+            if (typeof row !== "object" || !row[key]?.trim()) {
+              missingCells.push(`${i + 1}행 — ${subFieldLabel(key, schema.id)} 누락`);
+            }
+          }
+        });
+      }
       fields.push({
         sectionKey: section.key,
         sectionTitle: section.title,
@@ -267,6 +279,7 @@ export function normalizeDraft(schema: DocumentSchema, input: unknown): Normaliz
         columns,
         value: normalized,
         filled: isFilled(normalized),
+        ...(missingCells.length ? { missingCells } : {}),
         problems,
         ...(field.seal ? { seal: field.seal } : {}),
       });
@@ -276,7 +289,7 @@ export function normalizeDraft(schema: DocumentSchema, input: unknown): Normaliz
   return {
     docId: schema.id,
     fields,
-    missingRequired: fields.filter((f) => f.required && !f.filled),
+    missingRequired: fields.filter((f) => f.required && (!f.filled || f.missingCells?.length)),
     unknownKeys: Object.keys(raw).filter((k) => !used.has(k)),
   };
 }

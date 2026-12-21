@@ -9,6 +9,7 @@
 //   doctor                → 설치 상태 점검
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { text } from "node:stream/consumers";
 import { Command } from "commander";
 import { createServer } from "node:http";
 import { SERVER_NAME, VERSION, PROVIDED_BY, DEVELOPED_BY } from "./version.js";
@@ -144,7 +145,7 @@ toolsCommand
 // ───── call ─────
 program
   .command(`${CMD.CALL} <toolName>`)
-  .description("도구를 직접 부른다 (--key value · --inputJson '{...}')")
+  .description("도구를 직접 부른다 (--key value · --inputJson '{...}' · --inputJson - 는 표준 입력)")
   .allowUnknownOption(true)
   // 도구 입력은 commander 가 모르는 인자다 — 남는 인자를 받게 한다
   .allowExcessArguments(true)
@@ -161,10 +162,11 @@ program
       // 값의 모양이 아니라 도구의 입력 형식을 보고 바꾼다 — 문자열 칸의 "123" 은 문자열이다
       input =
         typeof raw["inputJson"] === "string"
-          ? (JSON.parse(raw["inputJson"]) as unknown)
+          ? (JSON.parse(raw["inputJson"] === "-" ? await text(process.stdin) : raw["inputJson"]) as unknown)
           : coerceCliArgs(tool.inputSchema, raw);
     } catch (err) {
-      console.error(`--inputJson 을 읽지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
+      if (raw["inputJson"] === "-") console.error("표준 입력에서 JSON 한 건을 읽지 못했습니다.");
+      else console.error(`--inputJson 을 읽지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
       process.exit(EXIT_USAGE);
     }
 

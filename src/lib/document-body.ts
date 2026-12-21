@@ -212,7 +212,7 @@ export function buildDocumentBody(schema: DocumentSchema, formValues: unknown): 
     sections,
     draft,
     requiredTotal: required.length,
-    requiredFilled: required.filter((f) => f.filled).length,
+    requiredFilled: required.filter((f) => f.filled && !f.missingCells?.length).length,
     ...(filledNotes.length > 0 ? { autoFilled: filledNotes } : {}),
   };
 }
@@ -281,6 +281,7 @@ export function fieldGuides(field: DraftField): string[] {
     const what = field.note ? ` ${field.note}` : "";
     guides.push(`${field.label}${field.required ? " (필수)" : ""} — 비어 있습니다.${what}`);
   }
+  for (const cell of field.missingCells ?? []) guides.push(`${field.label} — ${cell}`);
   for (const problem of field.problems) guides.push(`${field.label} — 확인 필요: ${problem}`);
   for (const check of field.checks ?? []) guides.push(`${field.label} — 확인 필요: ${check}`);
   for (const hint of field.hints ?? []) guides.push(`${field.label} — ${hint}`);

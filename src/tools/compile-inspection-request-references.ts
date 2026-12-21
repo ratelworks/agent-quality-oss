@@ -3,7 +3,8 @@
  * workType + inspectionPoint → 적용 KCS·KS 표준 + 사전 자체 검측 체크포인트 + 감리 routing.
  */
 
-import { obligationBlock } from './_compile-common.js';
+import { resolveWorkType } from '../ontology/resolver.js';
+import { INSPECTION_STAGES, inspectionStage, type InspectionStage, obligationBlock } from './_compile-common.js';
 import { getSchema } from '../schemas/loader.js';
 import { buildResponse } from './_response.js';
 import { mergeBasis, schemaLegalBasisRefs } from "./_compile-common.js";
@@ -22,8 +23,8 @@ export const spec: ToolSpec = {
     type: 'object',
     properties: {
       workType: { type: 'string', description: '공종 id (예: work.concrete_placement)' },
-      inspectionPoint: { type: 'string', description: '검측 포인트 id (예: inspection.rebar_placement_slab)' },
-      stage: { type: 'string', description: 'pre / during / post' },
+      inspectionPoint: { type: 'string', description: '검측 포인트 id (예: inspection.rebar_placement)' },
+      stage: { type: 'string', enum: INSPECTION_STAGES, description: '검측 전·중·후 (선택)' },
     },
   },
 };
@@ -31,10 +32,11 @@ export const spec: ToolSpec = {
 export interface CompileInspectionRequestArgs {
   workType?: string;
   inspectionPoint?: string;
-  stage?: 'pre' | 'during' | 'post';
+  stage?: InspectionStage;
 }
 
 interface InspectionPointRef {
+  stage: string | null;
   id: string;
   name: string;
   appliedStandards: string[];
@@ -48,20 +50,14 @@ export function run(args: CompileInspectionRequestArgs, graph: OntologyGraph) {
 
   // workType → InspectionCheckpoint 자동 추출
   const checkpoints: InspectionPointRef[] = [];
-  if (inspectionPoint) {
-    const ip = graph.get(inspectionPoint);
-    if (ip && ip.type === 'InspectionCheckpoint') {
-      checkpoints.push(toRef(ip));
-    }
-  } else if (workType) {
-    const wt = graph.get(workType);
-    if (wt && wt.type === 'WorkType') {
-      const ipIds = wt.relations?.['hasInspectionCheckpoint'] ?? [];
-      for (const id of ipIds) {
-        const ip = graph.get(id);
-        if (ip && ip.type === 'InspectionCheckpoint') checkpoints.push(toRef(ip));
-      }
-    }
+  const workId = workType ? resolveWorkType(graph, workType)?.id : undefined;
+  const ids = workId ? graph.get(workId)?.relations?.['hasInspectionCheckpoint'] ?? []
+    : inspectionPoint && !workType ? [inspectionPoint] : [];
+  for (const id of ids) {
+    if (inspectionPoint && id !== inspectionPoint) continue;
+    const ip = graph.get(id);
+    if (ip?.type !== 'InspectionCheckpoint' || (stage && ip.meta?.['stage'] !== inspectionStage(stage))) continue;
+    checkpoints.push(toRef(ip));
   }
 
   // 적용 standard·KCS 통합
@@ -71,7 +67,7 @@ export function run(args: CompileInspectionRequestArgs, graph: OntologyGraph) {
     .map((id) => graph.get(id))
     .filter((e): e is BaseEntity => e != null);
 
-  const basisIds = ['standard.form.cm_a36', ...appliedStandardIds];
+  const basisIds = ['standard.form.cm_a36', ...appliedStandardIds, ...checkpoints.flatMap((cp) => [cp.id, ...cp.requiredEvidence])];
   const basis: BasisRef[] = [...new Set(basisIds)]
     .filter((id) => graph.get(id))
     .map((id) => ({ type: 'ontology', id, priority: 1 }));
@@ -96,10 +92,10 @@ export function run(args: CompileInspectionRequestArgs, graph: OntologyGraph) {
     'compile_inspection_request_references',
     graph.version,
     {
-      workType: workType ?? null,
+      workType: workId ?? workType ?? null,
       inspectionPoint: inspectionPoint ?? null,
       stage: stage ?? null,
-      ...obligationBlock(['tool:compile_inspection_request_references', ...(workType ? [`work:${workType}`] : [])]),
+      ...obligationBlock(['tool:compile_inspection_request_references', ...(workId ? [`work:${workId}`] : [])]),
       formSchema: schema,
       checkpoints,
       appliedStandards: appliedStandards.map((s) => ({ id: s.id, name: s.name })),
@@ -118,12 +114,14 @@ export function run(args: CompileInspectionRequestArgs, graph: OntologyGraph) {
         '본 패키지를 LLM에 입력 → 양식 sections 채움. 적용 표준은 그래프에서 자동 추출, 추가 시방서 강화분은 수동 보완.',
     },
     mergeBasis(basis, schemaLegalBasisRefs(graph, 'inspection_request')),
+    checkpoints.length ? undefined : { required: true, reason: '해당 공종과 시점의 검측 항목을 확인하세요.' },
   );
 }
 
 function toRef(ip: BaseEntity): InspectionPointRef {
   return {
     id: ip.id,
+    stage: typeof ip.meta?.['stage'] === 'string' ? ip.meta['stage'] : null,
     name: ip.name,
     appliedStandards: ip.relations?.['isBasedOn'] ?? [],
     verifies: ip.relations?.['verifies'] ?? [],

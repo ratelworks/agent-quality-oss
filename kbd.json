@@ -1,0 +1,37 @@
+{
+  "name": "agent-quality-oss",
+  "chapters": [
+    "knowledge/[0-9]*.md"
+  ],
+  "itemHeading": "^#{2,3}\\s+\\d",
+  "implMarker": "지금 코드",
+  "ledger": {
+    "path": "knowledge/distill.json",
+    "format": "standard"
+  },
+  "candidates": "knowledge/candidates.jsonl",
+  "ontology": "knowledge/ontology.json",
+  "rules": [
+    "src/judgment/evaluate.ts",
+    "src/judgment/veto.ts",
+    "src/lib/document-body.ts",
+    "src/lib/draft.ts",
+    "src/ontology/resolver.ts",
+    "src/tools/chain-daily-quality-briefing.ts",
+    "src/tools/chain-nonconformance-report.ts",
+    "src/tools/chain-test-report-review.ts",
+    "src/tools/compile-concrete-pour-references.ts",
+    "src/tools/compile-document-references.ts",
+    "src/tools/compile-inspection-references.ts",
+    "src/tools/compile-inspection-request-references.ts",
+    "src/tools/compile-ncr-references.ts",
+    "src/tools/get-work-quality-profile.ts",
+    "src/tools/map-quality-basis.ts",
+    "src/tools/review-inspection-evidence.ts",
+    "src/tools/review-quality-document.ts"
+  ],
+  "rulesExclude": [],
+  "tests": [
+    "tests/**/*.test.mjs"
+  ]
+}

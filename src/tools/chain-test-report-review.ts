@@ -50,12 +50,24 @@ export function run(args: ChainTestReportArgs, graph: OntologyGraph): ToolRespon
   const basisMap =
     material || testItem ? mapQualityBasis({ material, testItem }, graph) : null;
 
+  const resolved = basisMap?.result as { resolvedEntities?: string[] } | undefined;
+  const materialId = resolved?.resolvedEntities?.find((id) => graph.get(id)?.type === "Material");
+  const materialTests = materialId ? graph.get(materialId)?.relations?.["requiresTest"] : undefined;
+
   // 2. 관측값별 수치 판정 (코드 계산)
   const verdicts = observations.map((obs) => {
     try {
       const r = evaluateObservation({ observation: obs, testId: testItem }, graph);
-      const assessment = (r.result as { expertAssessment?: { legalVerdict?: string } })
-        .expertAssessment;
+      const assessment = r.result.expertAssessment;
+      const test = assessment.resolvedTest?.id;
+      if ((testItem && test !== testItem) || (material && (!test || !materialTests?.includes(test)))) {
+        return {
+          observation: obs,
+          verdict: "UNDETERMINED",
+          detail: { reason: "지정한 자재·시험과 관측값을 연결할 수 없습니다. 성적서의 시험 항목을 확인하세요.", resolvedTest: assessment.resolvedTest },
+          basis: r.basis as BasisRef[],
+        };
+      }
       return {
         observation: obs,
         verdict: assessment?.legalVerdict ?? "UNDETERMINED",
@@ -73,6 +85,7 @@ export function run(args: ChainTestReportArgs, graph: OntologyGraph): ToolRespon
   });
 
   const failCount = verdicts.filter((v) => v.verdict === "FAIL").length;
+  const errorCount = verdicts.filter((v) => v.verdict === "ERROR").length;
   const undeterminedCount = verdicts.filter((v) => v.verdict === "UNDETERMINED").length;
 
   // 3. 성적서 검토 문서 근거 패키지
@@ -85,12 +98,15 @@ export function run(args: ChainTestReportArgs, graph: OntologyGraph): ToolRespon
     summary: {
       total: verdicts.length,
       fail: failCount,
+      error: errorCount,
       undetermined: undeterminedCount,
       note:
-        failCount > 0
+        errorCount > 0
+          ? "처리 오류가 있습니다. 오류 항목을 다시 확인하고 FAIL 항목은 별도로 검토하세요."
+          : failCount > 0
           ? "FAIL 항목 존재 — 부적합 처리 흐름(chain_nonconformance_report) 검토 필요."
-          : undeterminedCount > 0
-            ? "UNDETERMINED 항목 존재 — 항목마다 detail 의 comparison(사유)과 neededInputs(더 필요한 입력)를 확인."
+          : !verdicts.every((v) => v.verdict === "PASS")
+            ? "UNDETERMINED 항목 존재 — 항목마다 detail의 보류 사유와 필요한 입력을 확인하세요."
             : "관측값 전항 기준 내.",
     },
     reviewDocument: reviewPkg.result,

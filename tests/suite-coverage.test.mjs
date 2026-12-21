@@ -24,7 +24,7 @@ const REGISTRY_PATH = resolve(ROOT, "src/tool-registry.ts");
 const TOOLS_DIR = resolve(ROOT, "src/tools");
 const SUITE_PATH = resolve(ROOT, "tests/tools.suite.md");
 const SMOKE_PATH = resolve(ROOT, "scripts/smoke-test.ts");
-const EXPECTED_TOOL_COUNT = 62; // src/tool-registry.ts 의 TOOL_MODULES 길이
+const EXPECTED_TOOL_COUNT = 63; // src/tool-registry.ts 의 TOOL_MODULES 길이
 
 // ── 정적 파싱 헬퍼 ────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ test("(b) suite 가 참조하는 도구는 실제 등록된 46개 도구의 부�
   );
 });
 
-test("(b') 등록 도구 수가 SSoT(52)와 일치한다", () => {
+test("(b') 등록 도구 수가 선언과 일치한다", () => {
   const { names } = readRegisteredToolNames();
   assert.strictEqual(
     names.length,
@@ -186,7 +186,7 @@ test("(b') 등록 도구 수가 SSoT(52)와 일치한다", () => {
   );
 });
 
-test("(c) 46개 도구 중 회귀 케이스 보유/미보유를 집계해 출력한다 (silent 누락 금지)", () => {
+test("(c) 등록 도구 중 회귀 케이스 보유/미보유를 집계해 출력한다 (silent 누락 금지)", () => {
   const { names } = readRegisteredToolNames();
   const registered = new Set(names);
   const { tools } = readSuite();

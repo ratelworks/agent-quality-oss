@@ -24,20 +24,20 @@
 - ❌ 전자결재·문서번호·보존 이력을 책임지는 QMS
 - ❌ 품질 외 도메인 (안전은 자매 [agent-safety-oss](https://github.com/ratelworks/agent-safety-oss) — 같은 IRI 공간·같은 JSON-LD 구조)
 
-## 도구 카탈로그 (57종)
+## 도구 카탈로그 (63종)
 
 ### ① 온톨로지 탐색·프로파일 (6)
 
 | 도구 | 역할 |
 |---|---|
 | `search_quality_ontology` | 공종·자재·시험·검측·리스크·부적합 노드 검색 (alias·부분 일치) |
-| `resolve_worktype` | 자연어 공종 표현 → 표준 공종 id (실패 시 humanCheckpoint) |
+| `resolve_worktype` | 공종명·건설정보분류체계 W 코드 → 표준 공종 id (실패 시 humanCheckpoint) |
 | `get_work_quality_profile` | 공종 1건의 자재/시험/검측/리스크/증빙 전체 프로파일 |
 | `get_material_quality_profile` | 자재 1건의 시험·증빙·기준·리스크 |
 | `discover_relevant_domain` | 상황 서술(현장 말 문장 가능) → 관련 그래프 노드 · 법령·지침 조문 · 품질시험기준 행 |
 | `explain_quality_decision_path` | 판정·조치의 그래프 경로 설명 |
 
-### ② 법령·기준·서식 locator (7)
+### ② 법령·기준·서식 locator (8)
 
 | 도구 | 역할 |
 |---|---|
@@ -50,7 +50,7 @@
 | `search_construction_standards` | KCS/KDS 조항 위치 검색 (KCS/KDS 본문은 싣지 않음) |
 | `get_standard_form_locator` | 법정 별지 서식 locator + **공식 HWP/PDF 다운로드 링크** |
 
-### ③ 문서 양식 스키마 (19) — `get_*_schema`
+### ③ 문서 양식 스키마 (23) — `get_*_schema`
 
 23종 문서 각각의 필수 필드·섹션·근거·보존기간 구조 반환. 이 도구들은 구조만 돌려준다 — 본문은 ⑧ 문서 본문 도구가 입력값을 옮겨 만든다.
 
@@ -78,7 +78,7 @@
 | `chain_nonconformance_report` | 관측값/공종/시험 → 판정 → NCR 재료 + verified 지침 근거(§39·§41) |
 | `chain_daily_quality_briefing` | 오늘 작업 공종들 → 리스크·검측·시험·서류 브리핑 카드 |
 
-### ⑥ 판정·검증 (5)
+### ⑥ 판정·검증 (6)
 
 | 도구 | 역할 |
 |---|---|
@@ -88,7 +88,7 @@
 | `map_quality_basis` | 기준 우선순위 (배합설계서 > 시방서 > KCS > 지침 > KS) |
 | `verify_quality_basis` · `verify_form_reference` | LLM 작성물의 인용 실존·서식 명칭 검수 (환각 차단) |
 
-### ⑦ 입력 폼·작성 컨텍스트 (4)
+### ⑦ 입력 폼·작성 컨텍스트 (3)
 
 | 도구 | 역할 |
 |---|---|
@@ -96,10 +96,11 @@
 | `compose_writing_context` | 입력값 + 구조 + 근거 → LLM 작성 컨텍스트 (본문은 생성하지 않음) |
 | `get_project_info` | 현장·공사 컨텍스트 |
 
-### ⑧ 문서 본문 (3)
+### ⑧ 검측 자료와 문서 본문 (4)
 
 | 도구 | 역할 |
 |---|---|
+| [`review_inspection_evidence`](inspection-evidence.md) | 부재별 대조 결과에서 검측 기준과 서류 초안 추출, 현장 대조표와 검토 요약에서 미결 항목 구분 |
 | `generate_quality_document` | 입력값을 양식 구조대로 옮긴 본문 — 정본 .dclx(DocLang 0.11 아카이브, 기본) · 정본에서 만든 한글(HWPX) 파일 · Markdown · DocLang 글. 문장을 짓지 않고, 빈칸은 비워 둔 채 무엇을 적을지 알린다 |
 | `review_quality_document` | 본문·입력값 검토 — 빈 필수 항목, 숫자·선택지·날짜 형식, 인용한 조문의 실존. 통과해도 담당자 검토와 서명이 남는다 |
 | `export_quality_document` | 이미 쓴 본문(직접 쓴 것·AI 가 쓴 것)을 한글 파일로 저장 — 작성 안내 줄은 뺀다 |

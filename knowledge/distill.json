@@ -1,0 +1,90 @@
+{
+  "rows": [
+    {
+      "id": "inspection-target",
+      "roles": [
+        "quality"
+      ],
+      "work": "공종 및 검측 단계에 따른 증빙 확인",
+      "owner": "code",
+      "status": "partial",
+      "knowledge": [
+        "00-index.md#1-1"
+      ],
+      "source": [
+        "src/ontology/standard-bridge.json"
+      ],
+      "files": [
+        "src/ontology/resolver.ts",
+        "src/tools/compile-inspection-request-references.ts",
+        "src/tools/compile-inspection-references.ts",
+        "src/tools/compile-concrete-pour-references.ts",
+        "src/tools/compile-document-references.ts",
+        "src/tools/compile-ncr-references.ts",
+        "src/tools/chain-daily-quality-briefing.ts",
+        "src/tools/map-quality-basis.ts",
+        "src/tools/get-work-quality-profile.ts"
+      ],
+      "tests": [
+        "tests/inspection-evidence.test.mjs"
+      ],
+      "gaps": [
+        "부분 대응과 현장별 일정은 담당자가 확인한다."
+      ]
+    },
+    {
+      "id": "inspection-records",
+      "roles": [
+        "quality"
+      ],
+      "work": "부재별 검측 결과와 서류 초안 연결",
+      "owner": "code",
+      "status": "partial",
+      "knowledge": [
+        "00-index.md#1-2"
+      ],
+      "source": [
+        "docs/inspection-evidence.md"
+      ],
+      "files": [
+        "src/tools/review-inspection-evidence.ts",
+        "src/tools/review-quality-document.ts",
+        "src/lib/draft.ts",
+        "src/lib/document-body.ts"
+      ],
+      "tests": [
+        "tests/inspection-evidence.test.mjs"
+      ],
+      "gaps": [
+        "원자료의 진위와 검사 결과 및 서명은 담당자가 확인한다."
+      ]
+    },
+    {
+      "id": "test-observations",
+      "roles": [
+        "quality"
+      ],
+      "work": "시험성적서의 실측값과 문서 기준 분리",
+      "owner": "code",
+      "status": "partial",
+      "knowledge": [
+        "00-index.md#1-3"
+      ],
+      "source": [
+        "src/tools/evaluate-observation.ts"
+      ],
+      "files": [
+        "src/judgment/evaluate.ts",
+        "src/judgment/veto.ts",
+        "src/tools/chain-test-report-review.ts",
+        "src/tools/chain-nonconformance-report.ts"
+      ],
+      "tests": [
+        "tests/inspection-evidence.test.mjs"
+      ],
+      "gaps": [
+        "자유 문장의 모든 표현을 판별할 수 없으므로 시험 원본과 대조한다."
+      ]
+    }
+  ]
+}

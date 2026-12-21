@@ -52,10 +52,12 @@ export function run(args: ChainNcrArgs, graph: OntologyGraph): ToolResponse {
   }
 
   // 2. 관측값 수치 판정 (있으면 — FAIL 여부로 부적합 실체 확인)
+  let resolvedTestId = testId;
   let verdict: Record<string, unknown> | null = null;
   if (observation) {
     try {
       const r = evaluateObservation({ observation, testId }, graph);
+      resolvedTestId = r.result.expertAssessment.resolvedTest?.id ?? testId;
       verdict = r.result as Record<string, unknown>;
       basisGroups.push(r.basis as BasisRef[]);
     } catch {
@@ -64,8 +66,10 @@ export function run(args: ChainNcrArgs, graph: OntologyGraph): ToolResponse {
   }
 
   // 3. NCR 재료 패키지 (후보·조치·증빙 + 양식)
-  const ncrPkg = compileNcrReferences({ ncrId, workType: workId, testId }, graph);
-  basisGroups.push(ncrPkg.basis as BasisRef[]);
+  const ncrPkg = ncrId || workId || resolvedTestId
+    ? compileNcrReferences({ ncrId, workType: workId, testId: resolvedTestId }, graph)
+    : null;
+  if (ncrPkg) basisGroups.push(ncrPkg.basis as BasisRef[]);
 
   // 4. 법령 근거 요약 (양식에 건 근거 노드 — 바로 인용할 수 있는 형태)
   const legalBasis = schemaLegalBasisSummaries(graph, "ncr");
@@ -73,9 +77,9 @@ export function run(args: ChainNcrArgs, graph: OntologyGraph): ToolResponse {
   const result = {
     input: { workType: workType ?? null, testId: testId ?? null, ncrId: ncrId ?? null, observation: observation ?? null },
     verdict,
-    ncrPackage: ncrPkg.result,
+    ncrPackage: ncrPkg?.result ?? null,
     legalBasis,
-    usage:
+    usage: !ncrPkg ? "공종이나 시험을 확인한 뒤 다시 요청하세요." :
       "흐름: ① verdict 로 부적합 실체 확인 ② ncrPackage.ncrs 에서 해당 부적합 선택 — 원인 후보·즉시/시정 조치·필요 증빙 확보 ③ 양식(formSchema)에 채워 NCR 초안 작성 ④ verify_quality_basis 로 인용 검수. 발행·결재는 품질관리자·감리원.",
   };
 

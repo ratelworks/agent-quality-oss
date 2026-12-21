@@ -7,6 +7,7 @@
  * "fcn fcr fck"가 "광역자치단체"와 score 0.413 매칭되던 환각 등을 차단한다.
  */
 
+import bridge from './standard-bridge.json' with { type: 'json' };
 import type { OntologyGraph } from './graph.js';
 import type { EntityType } from './schema.js';
 
@@ -17,7 +18,7 @@ export const MIN_KEY_LENGTH = 2;
 /** R0-G4: 쿼리 최소 길이. 1자 쿼리는 거의 모든 노드와 매칭됨. */
 export const MIN_QUERY_LENGTH = 2;
 
-export type MatchSource = 'exact' | 'alias' | 'substring' | 'normalized';
+export type MatchSource = 'exact' | 'alias' | 'substring' | 'normalized' | 'standardCode';
 
 export interface ResolveHit {
   id: string;
@@ -25,6 +26,7 @@ export interface ResolveHit {
   name: string;
   score: number;
   matchedBy: MatchSource;
+  classification?: { code: string; match: string; edition: number };
   /** R0-G3 연계: entity meta.sourceStatus 통과 (verified | indirect_source | skeleton). */
   sourceStatus?: 'verified' | 'indirect_source' | 'skeleton' | 'unknown';
 }
@@ -133,6 +135,19 @@ export function resolveWorkType(graph: OntologyGraph, query: string): ResolveHit
   if (byId && byId.type === 'WorkType') {
     return { id: byId.id, type: byId.type, name: byId.name, score: 1, matchedBy: 'exact', sourceStatus: readSourceStatus(byId.meta) };
   }
+  if (byId) return null;
+  // 코드가 섞인 요청은 자연어 부분 일치로 다른 공종을 고르지 않는다.
+  const code = String(query).trim().toUpperCase();
+  if (/(?:^|[^A-Z0-9])W\s*\d{2,}/.test(code)) {
+    const entries = bridge.entries.filter((entry) => entry.codes.some((c) => c.code === code));
+    const entry = entries[0];
+    if (!entry || entries.length !== 1 || !['closeMatch', 'narrowMatch'].includes(entry.match)) return null;
+    const work = graph.get(entry.node.replace(':', '.'));
+    if (work?.type !== 'WorkType') return null;
+    return { id: work.id, type: work.type, name: work.name, score: 1, matchedBy: 'standardCode',
+      classification: { code, match: entry.match, edition: bridge.edition }, sourceStatus: readSourceStatus(work.meta) };
+  }
+  if (code.includes('>')) return null;
   const hits = searchEntities(graph, query, 'WorkType', 5);
   return hits[0] ?? null;
 }

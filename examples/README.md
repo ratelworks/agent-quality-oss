@@ -6,11 +6,15 @@
 npm install && npm run build
 ```
 
+## 검측 인계 예제
+
+[`inspection-evidence.json`](inspection-evidence.json)은 가상 부재의 피복두께와 철근 간격을 대조한 결과입니다. [검측 자료 연동](../docs/inspection-evidence.md)의 명령으로 서류 초안과 재확인 항목을 확인합니다.
+
 ## CLI 스크립트
 
 | 스크립트 | 설명 |
 |---|---|
-| `mcp-list-tools.sh` | 등록된 MCP 도구 62개 목록 |
+| `mcp-list-tools.sh` | 등록된 MCP 도구 63개 목록 |
 | `work-profile.sh [공종]` | 공종 하나의 자재·시험·검측·리스크 프로파일 (기본: 콘크리트 타설) |
 
 ```bash

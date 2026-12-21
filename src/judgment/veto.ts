@@ -48,6 +48,7 @@ const CRITERION_SIDE_RE = /기준|허용|하한|상한|규정|시방|호칭|지�
  * "옆 공구 96% 나왔다는데" · "지난번엔 6.4%였는데". 문장의 수는 이번 측정값이 아닐 수 있다.
  */
 const NOT_THIS_MEASUREMENT_RES: readonly RegExp[] = [
+  /(?<!재|추가\s*)(?:실측|측정|시험|검사)\s*(?:치|값|결과)?\s*(?:은|는|이|가|:)?\s*(?:없|미\s*(?:기재|확인|실시|제출|입력|시행|완료)|누락|안\s*(?:함|했))|(?<![가-힣])미\s*(?:측정|실측|시험)/u,
   // 측정이 아직이라는 말 — 측정·결과를 가리키는 말과 붙은 것만("타설 대기 중" · "28㎥ 예정" · "89%밖에 안 나왔네요" 는 아니다)
   /(?:시험|측정|채취|결과|결과지|성적서)\s*(?:은|는|이|가|도)?\s*(?:아직|대기\s*중|예정|내일|모레|다음\s*(?:주|날)|전(?:입니다|이에요|이고|이라|이라서)?(?![가-힣]))/u,
   /아직\s*(?:시험|측정|채취|결과|안\s*(?:쟀|재|했|나왔|떴)|못\s*(?:쟀|했|떴)|전)/u,
@@ -112,6 +113,7 @@ const DESIGNATED_AGE_RE = /(?:지정|관리|설계|기준|판정|품질\s*관리
 export interface VetoContext {
   /** 기준의 연산자 — 재령 검사는 압축강도(statistical_threshold)에만 한다 */
   operator?: string;
+  threshold?: number | null;
   /** 기준의 단위 */
   unit?: string | null;
   /** 이 기준이 다루지 않는 대상의 이름(기준 노드의 meta.outOfScopeKeywords) */
@@ -171,6 +173,26 @@ function conflictingConditions(text: string, operator: string | undefined): { la
   };
 }
 
+/** 문서의 요구값은 현장 실측값으로 사용하지 않는다. */
+function needsDocumentReview(text: string, ctx: VetoContext): boolean {
+  const source = /(?<!정|속)도면|설계도서|시방/u;
+  if (!source.test(text) || !/\d/u.test(text)) return false;
+  // 공문에서 참고 조항만 나열한 줄은 요구값이 아니다.
+  const clean = text.replace(/K(?:CS|DS)\s*\d{2}\s*\d{2}\s*\d{2}|(?:제\s*)?\d+(?:\.\d+)*\s*(?:장|조|항|절)/gu, "")
+    .replace(/^\s*(?:\d+\.\s*)?(?:관련|참조|근거)\s*[:：][^\d\n]*$/gmu, "");
+  if (!source.test(clean)) return false;
+  const measurement = clean.search(/실측|측정|시험\s*결과/u);
+  if (measurement < 0 || source.test(clean.slice(measurement))) return true;
+  const clause = clean.slice(clean.search(source), measurement);
+  if (!/\d/u.test(clause)) return false;
+  if (ctx.operator === 'tolerance_by_target' && /호칭\s*슬럼프/u.test(clause) &&
+      !/[±~～]|이상|이하|미만|초과/u.test(clause)) return false;
+
+  // 하한 하나가 내장 기준과 단위·값·방향까지 같으면 원래 판정기에 맡긴다.
+  const lower = /^[^\d]*?(\d+(?:\.\d+)?)\s*%\s*이상[^\d]*$/u.exec(clause);
+  return !(lower && ctx.operator === 'ge' && ctx.unit === '%' && Number(lower[1]) === ctx.threshold);
+}
+
 /** 판정하면 안 되는 상태면 그 까닭을, 아니면 null 을 돌려준다 */
 export function findVeto(text: string, ctx: VetoContext): Veto | null {
   if (typeof text !== 'string' || text.length === 0) return null;
@@ -186,6 +208,14 @@ export function findVeto(text: string, ctx: VetoContext): Veto | null {
     return {
       reason: '문장이 이번 측정값이 아직 없다고 하거나(시험 전·결과 대기), 다른 현장·지난번의 값을 말하고 있어 판정하지 않습니다 — 문장의 수가 이번 측정값이 아닐 수 있습니다. 이번에 잰 값을 적어 주세요.',
       neededInput: '이번에 잰 측정값',
+    };
+  }
+
+  // 설계 문서의 수를 이번 측정값이나 내장 기준으로 대체할 수 없다.
+  if (needsDocumentReview(text, ctx)) {
+    return {
+      reason: '설계 문서의 요구값과 이번 측정값을 분리하고 해당 현장의 기준으로 대조해야 합니다.',
+      neededInput: '실측 기록과 해당 도면·시방서의 적용 기준',
     };
   }
 

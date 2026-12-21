@@ -1,0 +1,18 @@
+{
+  "schema": "cask.qc-records/1",
+  "reviewOnly": true,
+  "canStart": false,
+  "autoPromote": false,
+  "trace": {"project": "예제 현장", "sources": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "member": {"id": "B-01", "lot": "1층 A구획", "pourStep": 1, "ref": "S-01/R2"}, "batch": null, "ticket": null, "sample": null},
+  "summary": {"match": 3, "mismatch": 1, "missing": 1, "not_applicable": 3, "no_criterion": 0},
+  "checks": [
+    {"id": "member.drawing", "actual": ["B-01", ["S-01/R2"]], "expected": ["B-01", "S-01/R2"], "refs": ["S-01/R2"], "status": "match"},
+    {"id": "member.source", "actual": ["B-01", "1층 A구획", 1, ["S-01/R2"]], "expected": ["B-01", "1층 A구획", 1, "S-01/R2"], "refs": ["S-01/R2"], "status": "match"},
+    {"id": "bar.link", "actual": ["B-01", "1층 A구획"], "expected": ["B-01", "1층 A구획"], "refs": ["S-01/R2", "예제 시방 3쪽", "배근표 2행"], "status": "match"},
+    {"id": "bar.coverMm", "actual": 37, "expected": {"min": 40, "max": null}, "refs": ["S-01/R2", "예제 시방 3쪽", "배근표 2행"], "status": "mismatch"},
+    {"id": "bar.spacingMm", "actual": null, "expected": {"min": null, "max": 200}, "refs": ["S-01/R2", "예제 시방 3쪽", "배근표 2행"], "status": "missing"},
+    {"id": "mix", "actual": false, "expected": "배근 검측 한정", "refs": ["S-01/R2", "예제 검측계획"], "status": "not_applicable"},
+    {"id": "delivery", "actual": false, "expected": "배근 검측 한정", "refs": ["S-01/R2", "예제 검측계획"], "status": "not_applicable"},
+    {"id": "strength", "actual": false, "expected": "배근 검측 한정", "refs": ["S-01/R2", "예제 검측계획"], "status": "not_applicable"}
+  ]
+}

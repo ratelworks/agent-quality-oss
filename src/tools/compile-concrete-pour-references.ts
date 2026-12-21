@@ -30,18 +30,15 @@ export interface CompilePourArgs {
 
 export function run(args: CompilePourArgs, graph: OntologyGraph) {
   const { workType = 'work.concrete_placement', mixCode } = args ?? {};
-  const workId = graph.get(workType)
-    ? workType
-    : resolveWorkType(graph, workType)?.id ?? 'work.concrete_placement';
-
-  const work = graph.get(workId);
-  if (!work) {
+  const workId = resolveWorkType(graph, workType)?.id;
+  const work = workId && graph.get(workId);
+  if (!work || workId !== 'work.concrete_placement') {
     return buildResponse(
       'compile_concrete_pour_references',
       graph.version,
       { error: 'workType 해석 실패' },
       [{ type: 'ontology_meta', id: 'no_match', priority: 3, note: '공종 해석 실패' }],
-      { required: true, reason: `공종 해석 실패: ${workType}` },
+      { required: true, reason: `콘크리트 타설 공종인지 확인하세요. 입력값 ${workType}` },
     );
   }
 

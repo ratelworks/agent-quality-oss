@@ -116,6 +116,7 @@ export function run(args: WorkProfileArgs, graph: OntologyGraph) {
     work.id,
     ...materials.map((m) => m.id),
     ...tests.keys(),
+    ...testDocs.keys(),
     ...checkpoints.map((c) => c.id),
     ...risks.map((r) => r.id),
     ...standards.map((s) => s.id),
