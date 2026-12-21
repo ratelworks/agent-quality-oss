@@ -1975,8 +1975,9 @@ uncovered_tools:
   - export_quality_document
   # 품질시험기준 조회 (1) — 전용 시험 scripts/test/test-test-standards.ts 가 다룬다
   - search_quality_test_standards
-  # 검측 인계 (1) — 전용 시험 tests/inspection-evidence.test.mjs 가 다룬다
+  # 검측 인계 (2) — 전용 시험 tests/inspection-evidence.test.mjs와 tests/inspection-followup.test.mjs 가 다룬다
   - review_inspection_evidence
+  - review_inspection_followup
   # 타설 전 조건 판정 (1) — 전용 시험 scripts/test/test-pour-conditions.ts 가 다룬다
   - evaluate_pour_conditions
   # 조문 낱말 검색 (1) — 전용 시험 scripts/test/test-laws.ts 가 다룬다

@@ -29,6 +29,7 @@ const CMD = {
   TOOLS: "tools",
   CALL: "call",
   DOCTOR: "doctor",
+  FOLLOWUP: "followup",
 } as const;
 /** package.json engines 와 같은 값 — doctor 가 실행 환경을 견줄 때 쓴다 */
 const MIN_NODE = { major: 22, minor: 12 } as const;
@@ -176,6 +177,26 @@ program
     } catch (err) {
       console.log(JSON.stringify(toMcpErrorContent(err), null, 2));
       process.exit(1);
+    }
+  });
+
+// 로컬 기록은 사용자가 명령줄에서 요청할 때만 읽거나 쓴다.
+program
+  .command(CMD.FOLLOWUP)
+  .description("표준 입력 JSON으로 이 컴퓨터의 현장별 검측 재확인 기록을 관리한다")
+  .action(async () => {
+    try {
+      const { localFollowup } = await import("./lib/local-followups.js");
+      const result = localFollowup(JSON.parse(await text(process.stdin)));
+      if ("workTypes" in result && result.workTypes) {
+        const daily = await callTool("chain_daily_quality_briefing", { workTypes: result.workTypes }, { graph: loadAndValidateGraph() });
+        console.log(JSON.stringify({ ...result, daily }, null, 2));
+      } else {
+        console.log(JSON.stringify(result, null, 2));
+      }
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : "재확인 기록을 처리할 수 없습니다.");
+      process.exitCode = 1;
     }
   });
 

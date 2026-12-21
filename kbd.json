@@ -47,6 +47,7 @@
     "src/tools/map-quality-basis.ts",
     "src/tools/resolve-worktype.ts",
     "src/tools/review-inspection-evidence.ts",
+    "src/tools/review-inspection-followup.ts",
     "src/tools/review-quality-document.ts"
   ],
   "rulesExclude": [],

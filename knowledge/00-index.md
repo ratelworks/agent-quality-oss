@@ -18,7 +18,9 @@
 
 해석 선택 — 필수 표는 각 행의 핵심 열에 내용이 있는지 본다. 시점에 따라 나중에 적는 결과와 서명은 자동 입력하지 않는다. 시험 빈도 보완을 거쳐 생성과 검수에 같은 값을 쓴다.
 
-지금 코드 — 있음. `src/tools/review-inspection-evidence.ts`, `src/tools/review-quality-document.ts`, `tests/inspection-evidence.test.mjs`
+해석 선택 — 현장·도면·부재·시료가 같은 재검측본만 대조한다. 기준이 달라지거나 항목이 사라지면 보류한다. 직무별 참고 자료는 시방 기준이 될 수 없다.
+
+지금 코드 — 있음. `src/tools/review-inspection-followup.ts`, `tests/inspection-followup.test.mjs`, `src/tools/review-inspection-evidence.ts`, `src/tools/review-quality-document.ts`, `tests/inspection-evidence.test.mjs`
 
 ## 1-3. 시험성적서 관측값
 

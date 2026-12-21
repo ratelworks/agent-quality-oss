@@ -53,3 +53,34 @@ node build/cli.js call compile_inspection_request_references --workType W2551 --
 ```
 
 검측요청서와 검측 준비 자료 모두 before(pre), during, after(post)를 받습니다. 현장별 검측 요청 기한은 계약과 검측업무지침에서 별도로 확인합니다.
+
+## 조치 후 재확인
+
+`review_inspection_followup`은 `initial`에 부재별 검측 원본(`cask.qc-records/1`)을 받습니다. 다시 확인한 뒤에는 `current`에 전체 재검측본을, 그 사이에 받은 검측본은 `history` 배열에 시간순으로 넣습니다. 제공한 모든 판을 대조합니다. 다른 사용자의 기록을 열거나 저장하지 않습니다.
+
+- `issues`는 확인 질문, 실측값, 적용 기준과 원기록 위치입니다. `pending`은 아직 대조가 끝나지 않은 항목 번호입니다. `withheld`에 보류 사유가 남을 수도 있습니다.
+- 현장, 도면 판본과 파일 식별값, 부재·구획·차수, 배치·전표·시료가 달라지면 같은 건으로 묶지 않습니다. 출처는 도면, 시방, 측정 기록 순으로 둡니다. 측정 기록의 위치는 달라질 수 있습니다. 새 검측에서 행이 빠지거나 원래 기준이 달라지면 담당자에게 돌려보냅니다.
+- `methodRefs`는 검토자가 제공한 참고 자료의 제목과 식별값입니다. 현장에 맞는지는 확인해야 합니다. 실측값과 시방 기준이 대조되어도 `readyForReview`는 담당자의 원자료 검토를 기다린다는 뜻입니다. 합격·종결·작업 개시는 따로 판단합니다.
+
+### 이 컴퓨터에서 담당자와 기한을 관리하는 방법
+
+`followup`은 표준 입력으로 JSON 한 건을 받습니다. 다음 예제는 저장소에서 실행합니다. 예제의 수치와 자료 이름은 모두 가상입니다. 시험용으로 별도 저장 폴더를 쓰려면 `QUALITY_LOCAL_DIR`을 지정하세요.
+
+```sh
+node --input-type=module -e '
+  import { readFileSync } from "node:fs";
+  const initial = JSON.parse(readFileSync("examples/inspection-evidence.json", "utf8"));
+  console.log(JSON.stringify({op:"open", project:initial.trace.project, initial,
+    assignee:"철근 담당", dueOn:"2026-12-22", sourceRef:"검측표 1", photoRefs:["사진 1"]}));
+' | node build/cli.js followup
+
+echo '{"op":"list","project":"예제 현장","workTypes":["철근 배근"]}' | node build/cli.js followup
+```
+
+조회 결과의 `items`는 기한순 현장 미결 건 전체입니다. `through`에 날짜를 지정하면 그날까지인 건만 나옵니다. `workTypes`를 주면 `daily`에 해당 공종의 준비 사항이 함께 나옵니다.
+
+1. 재검측 자료를 받으면 `op`를 `reinspect`로 둡니다. `project`와 직전 조회의 `id`·`revision`, 조치 내용 `action`, 새 증빙 번호 `evidenceRef`, 사진 번호 배열 `photoRefs`, 전체 재검측본 `current`를 넣습니다. 사진 번호는 참조로만 저장합니다.
+2. `awaiting_review`는 수치 대조 후 확인 대기입니다. 담당자가 직접 검토한 기록이 있다면 `op`를 `acknowledge`로 두고 `project`, 최신 `id`·`revision`, 확인자 `reviewer`와 확인 기록 번호 `confirmationRef`를 보냅니다. 이 기록은 현장 서명을 대신하지 않습니다.
+3. `list`에 `includeAcknowledged`를 참으로 주면 확인한 건도 보입니다. 같은 판에 동시에 기록하면 한 건만 저장되므로 다시 조회하세요.
+
+기본 저장 폴더는 `~/.agent-quality-oss/followups`입니다. 현장 원본과 담당자 정보가 들어갑니다. 개인별 권한과 백업을 관리하는 폴더에서 사용하세요. 여러 사람이 공유하는 서비스에서는 서비스의 현장별 권한과 저장소를 사용하고, 대조 도구에 필요한 자료만 전달하세요.

@@ -65,6 +65,7 @@ import * as compileQualityTestPlanReferences from "./tools/compile-quality-test-
 import * as compileQualityInspectionRegisterReferences from "./tools/compile-quality-inspection-register-references.js";
 import * as compileInspectionRequestReferences from "./tools/compile-inspection-request-references.js";
 import * as evaluateObservation from "./tools/evaluate-observation.js";
+import * as reviewInspectionFollowup from "./tools/review-inspection-followup.js";
 import * as reviewInspectionEvidence from "./tools/review-inspection-evidence.js";
 import * as evaluatePourConditions from "./tools/evaluate-pour-conditions.js";
 import * as verifyQualityBasis from "./tools/verify-quality-basis.js";
@@ -152,6 +153,7 @@ export const TOOL_MODULES: ToolModule[] = [
   evaluateObservation,
   evaluatePourConditions,
   reviewInspectionEvidence,
+  reviewInspectionFollowup,
   verifyQualityBasis,
   getProjectInfo,
   discoverRelevantDomain,

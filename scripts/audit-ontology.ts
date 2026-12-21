@@ -3,7 +3,7 @@
  * 온톨로지 구현 감사 + 효과(가치) 검증.
  */
 
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadOntologySync } from '../src/ontology/loader.js';
@@ -164,6 +164,9 @@ const defaultArgs: Record<string, Record<string, unknown>> = {
   review_inspection_evidence: {
     schema: 'cask.qc-audit/1', reviewOnly: true, canStart: false, recheck: ['a'],
     checks: [{ id: 'a', kind: 'cover', lot: '구획 1', ref: '검측표 1행', basis: null, status: '보류', facts: { reason: '근거 누락' } }],
+  },
+  review_inspection_followup: {
+    initial: JSON.parse(readFileSync(new URL('../examples/inspection-evidence.json', import.meta.url), 'utf8')),
   },
   evaluate_pour_conditions: { dailyMeanTemp: 27, ambientTemp: 29, mixToPlacementEndMinutes: 80, concreteTemp: 32 },
   verify_quality_basis: {

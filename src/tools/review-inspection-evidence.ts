@@ -49,7 +49,7 @@ const cooper = z.object({
 });
 const reportSchema = z.discriminatedUnion("schema", [records, audit, cooper]);
 type Report = z.infer<typeof records>;
-type Check = Report["checks"][number];
+export type Check = Report["checks"][number];
 
 export const spec: ToolSpec = {
   name: "review_inspection_evidence",
@@ -65,7 +65,8 @@ export const spec: ToolSpec = {
       recheck: { type: "array", items: { type: "string" } },
       cases: { type: "object" }, inputs: { type: "string" }, orchestrator: { type: "string" },
       sessions: { type: "number" }, priorChecks: { type: "number" },
-      recordDigest: { type: "string" },
+      recordDigest: { type: "string" }, drawingDigest: { type: "string" },
+      computed: { type: "object" }, knowledge: { type: "object" }, review: { type: "object" },
     },
     required: ["schema", "reviewOnly", "canStart"],
     additionalProperties: true,
@@ -84,7 +85,7 @@ const FIELDS = new Map<string, [string, string]>([
   ["strength.count", ["공시체 수", "개"]], ["strength.meanMPa", ["평균 압축강도", "MPa"]],
 ]);
 const WORKS = { bar: "철근 가공 및 조립", mix: "콘크리트 배합", delivery: "콘크리트 반입", strength: "콘크리트 압축강도 시험" };
-const ORIGINALS = new Map([
+export const ORIGINALS = new Map([
   ["member", "도면 개정판과 타설 구획표"], ["bar", "철근 가공표와 배근 상세도"],
   ["mix", "승인 배합표와 계량 기록"], ["delivery", "반입전표와 현장 시험일지"],
   ["strength", "시료 채취·양생 대장과 개별 시험성적서"],
@@ -97,11 +98,15 @@ function requireValid(ok: unknown, message: string): asserts ok {
   if (!ok) throw new QualityMcpError(ERROR_CODES.INVALID_INPUT, message);
 }
 
+export function inspectionField(id: string): [string, string] | null {
+  const specimen = /^strength\.(\d+)\.(mpa|ageDays)$/.exec(id);
+  return FIELDS.get(id) ?? (specimen && (specimen[2] === "mpa"
+    ? [`공시체 ${specimen[1]} 압축강도`, "MPa"] : [`공시체 ${specimen[1]} 재령`, "일"]));
+}
+
 function criterionRow({ id, status, expected, refs }: Check) {
   if (status === "no_criterion" || status === "not_applicable" || !refs.length) return [];
-  const specimen = /^strength\.(\d+)\.(mpa|ageDays)$/.exec(id);
-  const field = FIELDS.get(id) ?? (specimen && (specimen[2] === "mpa"
-    ? [`공시체 ${specimen[1]} 압축강도`, "MPa"] : [`공시체 ${specimen[1]} 재령`, "일"]));
+  const field = inspectionField(id);
   if (!field || (id === "mix.addedWaterKg" && typeof expected === "number")) return [];
   const [checkItem, unit] = field;
   let value: string;
@@ -158,6 +163,16 @@ function hasConnectedRecords(group: typeof GROUPS[number], rows: Map<string, Che
   return true;
 }
 
+export function readInspectionRecord(raw: unknown) {
+  const parsed = records.safeParse(raw);
+  requireValid(parsed.success, "부재별 검측 원본과 필수 항목을 확인하세요.");
+  const result = reviewRecords(parsed.data);
+  for (const id of ["member.drawing", "member.source"]) {
+    requireValid(result.checks.some((c) => c.id === id && c.status === "match"), "도면 판본과 부재의 연결을 먼저 확인하세요.");
+  }
+  return result;
+}
+
 function reviewRecords(report: Report) {
   const { trace, checks, summary } = report;
   const byId = new Map(checks.map((c) => [c.id, c]));
@@ -209,7 +224,8 @@ function reviewRecords(report: Report) {
     const items = checks.filter((c) => c.id.startsWith(group + ".")).flatMap((c) => {
       requireValid(ref && c.refs.includes(ref), "항목별 원도면 참조가 부재와 다릅니다.");
       const verify = DESIGN_CHECKS.get(c.id);
-      if (verify && byId.has(verify) && byId.get(verify)?.status !== "match") {
+      const design = verify && byId.get(verify);
+      if (design && (design.status !== "match" || typeof design.actual !== "number" || design.actual !== design.expected)) {
         withheld.push({ group, reason: `${c.id} 기준의 산출 근거(${verify})를 확인하세요.` });
         return [];
       }
