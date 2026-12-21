@@ -29,7 +29,15 @@
 
 ## 브라우저에서 시작하기
 
-**AI 앱이나 회사 계정 없이 내 컴퓨터에서 작성할 수 있습니다.** [Node.js 22.12 이상](https://nodejs.org/)과 [Git](https://git-scm.com/)을 설치하고 터미널이나 PowerShell에서 아래 명령을 한 줄씩 실행하세요. 처음에는 소스와 패키지를 내려받을 인터넷 연결이 필요합니다.
+**AI 앱이나 회사 계정 없이 내 컴퓨터에서 작성할 수 있습니다.** [Node.js 22.12 이상](https://nodejs.org/)을 설치하세요. 처음 실행할 때는 패키지를 내려받을 인터넷 연결이 필요합니다.
+
+npm에서 1.1.0을 받으려면 터미널이나 PowerShell에서 다음 명령을 실행하세요.
+
+```sh
+npx -y agent-quality-oss@1.1.0 viewer
+```
+
+아래 [현장 검측 예제](#현장-검측표로-바로-시작하기)와 AI 연결을 따라 하거나 npm에서 해당 버전을 찾을 수 없으면 [Git](https://git-scm.com/)으로 소스를 받아 실행하세요.
 
 ```sh
 git clone https://github.com/ratelworks/agent-quality-oss.git
@@ -39,9 +47,7 @@ npm run build
 node build/cli.js viewer
 ```
 
-브라우저가 열리지 않으면 [localhost:5273](http://localhost:5273)으로 접속하세요. 터미널에 다른 주소가 표시되면 그 주소를 사용하세요. 종료할 때는 터미널에서 `Ctrl+C`를 누릅니다. 다음부터는 `agent-quality-oss` 폴더에서 마지막 명령만 실행하면 됩니다.
-
-> 이 안내는 현재 소스를 기준으로 합니다. npm에 게시된 판은 지원하는 기능이 다를 수 있습니다. [현장 검측 예제](#현장-검측표로-바로-시작하기)를 쓰려면 `node build/cli.js tools describe review_inspection_followup`으로 도구 설명이 나오는지 확인하세요.
+브라우저가 열리지 않으면 [localhost:5273](http://localhost:5273)으로 접속하세요. 터미널에 다른 주소가 표시되면 그 주소를 사용하세요. 종료할 때는 터미널에서 `Ctrl+C`를 누릅니다. 소스를 받은 경우 다음부터는 `agent-quality-oss` 폴더에서 마지막 명령만 실행하면 됩니다.
 
 ### 첫 문서로 검측요청서 작성하기
 
@@ -252,7 +258,7 @@ args = ["/absolute/path/to/agent-quality-oss/build/cli.js", "serve"]
 
 ## 개발과 기여
 
-[![소스 버전](https://img.shields.io/badge/release-v1.0.0-blue.svg)](./CHANGELOG.md)
+[![소스 버전](https://img.shields.io/badge/release-v1.1.0-blue.svg)](./CHANGELOG.md)
 [![도구 목록](https://img.shields.io/badge/MCP%20tools-64-orange.svg)](./docs/IDENTITY.md)
 
 [도구 목록](./docs/IDENTITY.md) · [기술 구조](./docs/ARCHITECTURE.md) · [품질 데이터 작성법](./docs/ONTOLOGY.md) · [설계 결정](./decisions) · [로드맵](./ROADMAP.md) · [변경 기록](./CHANGELOG.md)

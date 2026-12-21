@@ -166,11 +166,11 @@ const body = `${sectionAbs}
 
 ## 설치 / 시작
 
-Node.js 22+ 환경에서 (소스 실행):
+Node.js 22.12 이상에서 이 버전의 작성 화면을 엽니다.
 
 \`\`\`bash
-git clone ${REPO_URL}.git
-cd agent-quality-oss && npm install && npm run build && npm run start:stdio
+git clone --branch v${version} --depth 1 ${REPO_URL}.git
+cd agent-quality-oss && npm ci && npm run build && node build/cli.js viewer
 \`\`\`
 
 Claude Desktop 등 MCP 지원 앱 등록 방법은 [README](${REPO_URL}#readme) 를 참조하십시오.
