@@ -288,7 +288,7 @@ const B_ROWS: CheckRow[] = [
       const c = graph.get('criteria.compressive_strength_design');
       return c?.meta?.['operator'] === 'ge' && c?.meta?.['threshold'] === null ? '△' : c ? 'O' : '✗';
     },
-    note: 'threshold는 프로젝트 주입 대기 (fck 값). 복합 판정(3공시체 평균 + 개별 0.85fck)은 Phase A 범위 밖',
+    note: '단순 비교는 폐기됐다. 이 항목은 과거 기준의 수록 상태만 집계한다. 대체 기준 안내는 감사 C3, 공시체별 판정은 test:standards에서 확인한다.',
   },
   {
     id: 'B8',

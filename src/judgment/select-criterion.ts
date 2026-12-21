@@ -43,7 +43,7 @@ export interface SelectedJudgment {
 export function pickBestCriterion(graph: OntologyGraph, cids: string[], observation: string): BaseEntity | null {
   if (cids.length === 0) return null;
   const ctx = parseContext(observation);
-  const candidates = cids.map((id) => graph.get(id)).filter((e): e is BaseEntity => e != null);
+  const candidates = cids.map((id) => graph.get(id)).filter((e): e is BaseEntity => e != null && metaOf(e)["deprecated"] !== true);
 
   const strength = candidates.filter((c) => metaOf(c)["operator"] === "statistical_threshold");
   if (strength.length > 0) {
@@ -69,8 +69,7 @@ export function pickBestCriterion(graph: OntologyGraph, cids: string[], observat
     if (fallback) return fallback;
   }
 
-  const live = candidates.filter((c) => metaOf(c)["deprecated"] !== true);
-  return live[0] ?? candidates[0] ?? null;
+  return candidates[0] ?? null;
 }
 
 /** 합격·경계 근접은 "충족", 불합격은 "미달", 그 밖은 "정하지 못함"으로 묶는다 */
@@ -97,7 +96,7 @@ export function judgeBestCriterion(graph: OntologyGraph, cids: string[], observa
   const note = typeof meta["selectDefaultNote"] === "string" ? (meta["selectDefaultNote"] as string) : null;
   const candidates = cids
     .map((id) => graph.get(id))
-    .filter((e): e is BaseEntity => e != null)
+    .filter((e): e is BaseEntity => e != null && metaOf(e)["deprecated"] !== true)
     .filter((c) => c.id === criterion.id || keywordsOf(c).length > 0);
   if (candidates.length < 2) return { criterion, judgment, selectionNote: note };
 

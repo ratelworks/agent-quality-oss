@@ -9,6 +9,7 @@
 // 도구 선택 정확도를 떨어뜨린다 (자매 safety-oss 의 assemble_doc_context 패턴과 정합).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { workTests } from "../knowledge/work-tests.js";
 import { resolveWorkType } from "../ontology/resolver.js";
 import { obligationBlock } from './_compile-common.js';
 import { getSchema, listSchemaIds } from "../schemas/loader.js";
@@ -97,13 +98,8 @@ export function run(args: CompileDocumentArgs, graph: OntologyGraph): ToolRespon
       const n = graph.neighbors(w.id);
       const lite = (arr: { id: string; name: string }[] | undefined): WorkContextItem[] =>
         (arr ?? []).map((e) => ({ id: e.id, name: e.name }));
-      const materials = n["usesMaterial"] ?? [];
-      const tests: WorkContextItem[] = [];
-      for (const m of materials) {
-        for (const t of graph.neighbors(m.id)["requiresTest"] ?? []) {
-          if (!tests.find((x) => x.id === t.id)) tests.push({ id: t.id, name: t.name });
-        }
-      }
+      const tests = lite(workTests(graph, w.id));
+      for (const test of tests) basisRefs.push({ type: "ontology", id: test.id, priority: 2 });
       workContext = {
         workType: { id: w.id, name: w.name },
         tests,

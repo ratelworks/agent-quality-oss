@@ -27,7 +27,8 @@
   },
   "hasInspectionCheckpoint": [
     "inspection:formwork_design_review",
-    "inspection:shoring_layers"
+    "inspection:shoring_layers",
+    "inspection:formwork_stripping"
   ],
   "hasQualityRisk": [
     "risk:formwork_premature_stripping"

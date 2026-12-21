@@ -16,8 +16,9 @@ import { loadTestStandards } from "../knowledge/test-standards.js";
 import type { TestStandardRow } from "../knowledge/test-standards.js";
 import { loadFieldPhrases } from "../knowledge/field-phrases.js";
 import { loadOntologySync } from "../ontology/loader.js";
-import { linkedRows, linksOf, type StandardLink } from "../knowledge/test-standard-links.js";
+import { frequencyExamples, linkedRows, linksOf, type StandardLink } from "../knowledge/test-standard-links.js";
 import type { DocumentBody } from "./document-body.js";
+import { exactPlanStandards } from "./plan-rows.js";
 
 // ───── 상수 ─────
 const SOURCE = "업무지침 별표 2";
@@ -134,7 +135,7 @@ function categoryHas(category: string, key: string): boolean {
 }
 
 // ───── 온톨로지: 시험 노드 → 별표 2 행 ─────
-interface TestConcept { id: string; aliases: Array<{ text: string; key: string }>; links: StandardLink[] }
+interface TestConcept { id: string; aliases: Array<{ text: string; key: string }>; links: StandardLink[]; itemNames: Record<string, string> }
 
 let conceptsCache: TestConcept[] | null = null;
 
@@ -147,6 +148,7 @@ function testConcepts(): TestConcept[] {
         id: e.id,
         aliases: [e.name, ...e.aliases].map((text) => ({ text, key: squash(text) })).filter((a) => a.key.length >= TOKEN_MIN),
         links: linksOf(e),
+        itemNames: (e.meta.testItemNames ?? {}) as Record<string, string>,
       }));
   }
   return conceptsCache;
@@ -195,6 +197,12 @@ function graphPlanRows(workType: string, words: string[]): { rows: TestStandardR
   const aliasWords = [...new Set(hits.flatMap((h) => h.alias.text.split(/[\s,·/]+/u)))].map((w) => squash(w).replace(GENERIC_SUFFIX, "")).filter((w) => w.length >= TOKEN_MIN);
   const byAlias = rows.filter((r) => aliasWords.some((w) => squash(r.item).includes(w)));
   if (byAlias.length > 0) rows = byAlias;
+  else {
+    // 별표에 같은 시험종목 이름이 없을 때만 현장 표기로 좁힌다. 다짐도(현장밀도)와 실내 다짐은 따로 본다.
+    const alternatives = hits.map(({ concept, alias }) => concept.itemNames[alias.key]);
+    const mapped = rows.filter((r) => alternatives.some((word) => squash(r.item) === word));
+    if (mapped.length) rows = mapped;
+  }
   // 별칭이 자재를 가리키면 그 종별로("벽돌 압축강도" → 벽돌, "블록 강도" → 블록)
   const byAliasMaterial = rows.filter((r) => aliasWords.some((w) => categoryHas(r.category, w)));
   if (byAliasMaterial.length > 0) rows = byAliasMaterial;
@@ -261,6 +269,8 @@ export interface PlanRowMatch {
  */
 export function matchPlanRow(workType: string, testItem: string): PlanRowMatch {
   if (!testItem.trim()) return { rows: [], byTestItem: false };
+  const planRows = exactPlanStandards(workType, testItem);
+  if (planRows) return { rows: planRows, byTestItem: true };
   const ks = /KS\s*[A-Z]\s*\d{3,5}(?:-\d+)?/i.exec(testItem)?.[0];
   /** 괄호 안 설명을 뺀 낱말 전부 (한 글자 낱말 포함 — "겉모양 및 모양" 의 "및") */
   const words = testItem
@@ -402,7 +412,7 @@ export function fillTestPlanFrequencies(body: DocumentBody): { filled: Frequency
     }
     const seen = new Set<string>();
     const list: FrequencyCandidates["candidates"] = [];
-    for (const r of found) {
+    for (const r of frequencyExamples(found)) {
       const key = `${tidy(r.category)}|${tidy(r.item)}|${tidy(r.frequency)}`;
       if (seen.has(key) || list.length >= CANDIDATES_MAX) continue;
       seen.add(key);

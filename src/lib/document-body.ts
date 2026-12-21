@@ -9,8 +9,9 @@
 
 import type { DocumentSchema } from "../schemas/loader.js";
 import { enumLabel } from "../schemas/fields.js";
-import { FREE_TEXT_KEY, normalizeDraft } from "./draft.js";
+import { FREE_TEXT_KEY, countOf, normalizeDraft, refreshRequiredFields } from "./draft.js";
 import type { DraftField, NormalizedDraft } from "./draft.js";
+import { fillTestPlanFrequencies } from "./test-plan-fill.js";
 import { officialFormMap } from "./official-form-map.js";
 
 // ───── 상수 ─────
@@ -68,12 +69,6 @@ export function documentTitle(schema: DocumentSchema): string {
   }
 }
 
-/** 숫자 칸 — 쉼표·단위를 빼고 읽는다. 숫자가 아니면 null */
-function countOf(value: string | undefined): number | null {
-  const m = /^\s*(\d+(?:\.\d+)?)/.exec((value ?? "").replace(/,/g, ""));
-  return m ? Number(m[1]) : null;
-}
-
 /** 횟수 칸 묶음 — 실시(또는 총검사)·합격·불합격의 키와, 묶음 이름("전월까지 " 등) */
 interface CountGroup {
   label: string;
@@ -126,7 +121,7 @@ function fillMonthlyTotals(docId: string, draft: NormalizedDraft): string[] {
       if ((row[total] ?? "").trim()) continue;
       const a = countOf(row[prev]);
       const b = countOf(row[month]);
-      if (a === null || b === null) continue;
+      if (a === null || b === null || !Number.isSafeInteger(a + b)) continue;
       row[total] = String(a + b);
       count += 1;
     }
@@ -212,9 +207,20 @@ export function buildDocumentBody(schema: DocumentSchema, formValues: unknown): 
     sections,
     draft,
     requiredTotal: required.length,
-    requiredFilled: required.filter((f) => f.filled && !f.missingCells?.length).length,
+    requiredFilled: required.length - draft.missingRequired.length,
     ...(filledNotes.length > 0 ? { autoFilled: filledNotes } : {}),
   };
+}
+
+/** 생성·검토용 초안만 빈도를 보완한다. 이미 저장한 원본을 다시 내보낼 때는 바꾸지 않는다. */
+export function prepareDocumentBody(schema: DocumentSchema, formValues: unknown) {
+  const body = buildDocumentBody(schema, formValues);
+  const frequencyFill = schema.id === "quality_test_plan" ? fillTestPlanFrequencies(body) : null;
+  if (frequencyFill?.filled.length) {
+    refreshRequiredFields(body.draft);
+    body.requiredFilled = body.requiredTotal - body.draft.missingRequired.length;
+  }
+  return { body, frequencyFill };
 }
 
 // ───── 값 꺼내기 (Markdown·DocLang 공용) ─────

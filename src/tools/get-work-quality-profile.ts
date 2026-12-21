@@ -2,6 +2,8 @@
  * Tool: get_work_quality_profile
  */
 
+import { inspectionItems } from "../knowledge/inspection-items.js";
+import { workTests, testGuidance } from "../knowledge/work-tests.js";
 import { checkpointView } from './_compile-common.js';
 import { resolveWorkType } from '../ontology/resolver.js';
 import { buildResponse, entityBasis } from './_response.js';
@@ -60,22 +62,30 @@ export function run(args: WorkProfileArgs, graph: OntologyGraph) {
   const n1 = graph.neighbors(workId);
   const materials = (n1['usesMaterial'] ?? []).map((m) => ({ id: m.id, name: m.name }));
 
-  const tests = new Map<string, { id: string; name: string; meta: Record<string, unknown> }>();
+  const tests = workTests(graph, workId).map((t) => {
+    const guidance = testGuidance(graph, t, workId);
+    // 전체 공종의 원문 검색 조건을 현장별 시험 행과 혼동하지 않도록 분리한다.
+    const { testStandardRows: _links, ...details } = t.meta;
+    const meta = { ...details, frequency: guidance.frequency,
+      typicalAcceptance: guidance.needsProjectCriteria ? null : t.meta.typicalAcceptance ?? null };
+    return { id: t.id, name: t.name, meta, ...guidance };
+  });
   const testDocs = new Map<string, { id: string; name: string; mandatory: boolean }>();
+  for (const test of tests) {
+    for (const d of graph.neighbors(test.id)['requiresEvidence'] ?? []) {
+      testDocs.set(d.id, { id: d.id, name: d.name, mandatory: Boolean(d.meta?.['mandatory']) });
+    }
+  }
   for (const m of n1['usesMaterial'] ?? []) {
     const mn = graph.neighbors(m.id);
-    for (const t of mn['requiresTest'] ?? []) {
-      tests.set(t.id, { id: t.id, name: t.name, meta: t.meta ?? {} });
-      for (const d of graph.neighbors(t.id)['requiresEvidence'] ?? []) {
-        testDocs.set(d.id, { id: d.id, name: d.name, mandatory: Boolean(d.meta?.['mandatory']) });
-      }
-    }
     for (const d of mn['requiresDocument'] ?? []) {
       testDocs.set(d.id, { id: d.id, name: d.name, mandatory: Boolean(d.meta?.['mandatory']) });
     }
   }
 
-  const checkpoints = (n1['hasInspectionCheckpoint'] ?? []).map((c) => checkpointView(c));
+  const checkpoints = (n1['hasInspectionCheckpoint'] ?? []).map((c) => ({
+    ...checkpointView(c), items: inspectionItems(c),
+  }));
 
   for (const c of n1['hasInspectionCheckpoint'] ?? []) {
     for (const d of graph.neighbors(c.id)['requiresEvidence'] ?? []) {
@@ -103,7 +113,7 @@ export function run(args: WorkProfileArgs, graph: OntologyGraph) {
       matchedBy,
     },
     materials,
-    tests: [...tests.values()],
+    tests,
     inspectionCheckpoints: checkpoints,
     qualityRisks: risks,
     standards,
@@ -115,7 +125,8 @@ export function run(args: WorkProfileArgs, graph: OntologyGraph) {
   const basisIds = [
     work.id,
     ...materials.map((m) => m.id),
-    ...tests.keys(),
+    ...tests.map((t) => t.id),
+    ...tests.flatMap((t) => t.verifiedCriteria.map((c) => c.id)),
     ...testDocs.keys(),
     ...checkpoints.map((c) => c.id),
     ...risks.map((r) => r.id),

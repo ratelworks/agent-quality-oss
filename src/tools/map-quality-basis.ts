@@ -110,6 +110,7 @@ export function run(args: MapBasisArgs, graph: OntologyGraph) {
     for (const sId of e?.relations?.['requiresStandard'] ?? []) standardIds.add(sId);
     for (const cId of e?.relations?.['hasAcceptanceCriteria'] ?? []) {
       const crit = graph.get(cId);
+      if (crit?.meta.deprecated === true) continue;
       for (const refId of crit?.relations?.['derivedFrom'] ?? []) standardIds.add(refId);
     }
   }

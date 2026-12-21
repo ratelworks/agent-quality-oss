@@ -33,7 +33,7 @@
 | `search_quality_ontology` | 공종·자재·시험·검측·리스크·부적합 노드 검색 (alias·부분 일치) |
 | `resolve_worktype` | 공종명·건설정보분류체계 W 코드 → 표준 공종 id (실패 시 humanCheckpoint) |
 | `get_work_quality_profile` | 공종 1건의 자재/시험/검측/리스크/증빙 전체 프로파일 |
-| `get_material_quality_profile` | 자재 1건의 시험·증빙·기준·리스크 |
+| `get_material_quality_profile` | 자재별 시험·증빙·기준·리스크, 반입 자료의 규격·공급원·로트 대조 |
 | `discover_relevant_domain` | 상황 서술(현장 말 문장 가능) → 관련 그래프 노드 · 법령·지침 조문 · 품질시험기준 행 |
 | `explain_quality_decision_path` | 판정·조치의 그래프 경로 설명 |
 
@@ -72,10 +72,10 @@
 
 | 도구 | 흐름 |
 |---|---|
-| `chain_quality_inspection` | 공종 해석 → 프로파일 → 검측 체크리스트·신청서 패키지 |
-| `chain_quality_test_plan` | 공종 목록 → 공종×자재×시험·빈도 매트릭스 → 계획서 패키지 |
-| `chain_test_report_review` | 관측값들 → 기준 매핑 → 코드 판정 → 검토 보고서 패키지 |
-| `chain_nonconformance_report` | 관측값/공종/시험 → 판정 → NCR 재료 + verified 지침 근거(§39·§41) |
+| `chain_quality_inspection` | 공종·시점·검측점별 기준과 증빙 목록, 체크리스트·요청서 초안 |
+| `chain_quality_test_plan` | 공종·자재별 물량과 시험 빈도 근거, 횟수 계산 및 계획서 초안 |
+| `chain_test_report_review` | 시험별 관측값 판정과 부적합 검토 입력 또는 현장 시방서 범위 대조 |
+| `chain_nonconformance_report` | 기준 이탈 근거와 부적합 보고서, 조치 요구·결과 및 재시험 기록 대조 |
 | `chain_daily_quality_briefing` | 오늘 작업 공종들 → 리스크·검측·시험·서류 브리핑 카드 |
 
 ### ⑥ 판정·검증 (6)

@@ -8,6 +8,7 @@
  * MARGINAL은 합부 판정에서 분리한 주의 플래그 — 업무지침 명시 기준 아님.
  */
 
+import { activeCriteria, mentionedTests } from '../knowledge/work-tests.js';
 import { evaluate } from '../judgment/evaluate.js';
 import type { Judgment } from '../judgment/evaluate.js';
 import { judgeBestCriterion } from '../judgment/select-criterion.js';
@@ -124,7 +125,20 @@ export function run(args: EvaluateArgs, graph: OntologyGraph) {
   }
   if (criterionId && idNotes.length === 0) {
     criterion = graph.get(criterionId);
-    j = evaluate(observation, criterion ?? null);
+    if (criterion?.meta.deprecated === true) {
+      const ids = Array.isArray(criterion.meta.supersededBy) ? criterion.meta.supersededBy : [];
+      const current = ids.flatMap((id: unknown) => {
+        const c = typeof id === 'string' ? graph.get(id, 'AcceptanceCriteria') : null;
+        return c && c.meta.deprecated !== true ? [c] : [];
+      });
+      j = { ...evaluate(observation, null), observedValue: null, observedUnit: null,
+        reasoning: '폐기된 판정 기준입니다. 시험 조건에 맞는 현행 기준을 확인하세요.',
+        neededInputs: current.map((c) => c.name) };
+      criterion = null;
+      selectionNote = current.map((c) => c.id).join(' · ') || null;
+    } else {
+      j = evaluate(observation, criterion ?? null);
+    }
   } else {
     const given = testId ? graph.get(testId) : undefined;
     if (testId && given?.type !== 'TestItem') {
@@ -137,7 +151,7 @@ export function run(args: EvaluateArgs, graph: OntologyGraph) {
       const entity = found ? graph.get(found) : undefined;
       if (entity) resolvedTest = { id: entity.id, name: entity.name, by: 'observation' };
     }
-    const cids = (resolvedTest ? graph.get(resolvedTest.id)?.relations?.['hasAcceptanceCriteria'] : undefined) ?? [];
+    const cids = resolvedTest ? activeCriteria(graph, resolvedTest.id).map((c) => c.id) : [];
     const selected = judgeBestCriterion(graph, cids, observation);
     criterion = selected.criterion;
     j = selected.judgment;
@@ -152,6 +166,15 @@ export function run(args: EvaluateArgs, graph: OntologyGraph) {
     } else if (idNotes.length > 0 && resolvedTest) {
       idNotes.push(`문장에 적힌 이름으로 '${resolvedTest.name}'(${resolvedTest.id}) 시험을 골라 판정했습니다`);
     }
+  }
+
+  // 개별 종목이 지정되지 않은 복합 기록을 한 종목의 판정으로 요약하지 않는다.
+  if (!criterionId && !testId && mentionedTests(graph, observation).length > 1) {
+    criterion = null;
+    resolvedTest = null;
+    selectionNote = null;
+    j = { ...evaluate(observation, null), observedValue: null, observedUnit: null,
+      reasoning: '여러 시험이 들어 있습니다. 시험별로 나누거나 확인할 시험을 지정하세요.' };
   }
 
   const criterionExpr = criterion ? formatCriterion(criterion, j.appliedCriterion) : null;
@@ -219,7 +242,7 @@ export function run(args: EvaluateArgs, graph: OntologyGraph) {
   }
 
   // 같은 시험에 조건별 기준이 여럿이면(공기량: 보통·경량골재·포장·고강도) 어느 조건의 기준으로 판정했는지 밝힌다
-  const siblingCriteria = resolvedTest ? (graph.get(resolvedTest.id)?.relations?.['hasAcceptanceCriteria'] ?? []) : [];
+  const siblingCriteria = resolvedTest ? activeCriteria(graph, resolvedTest.id).map((c) => c.id) : [];
   const condition = typeof criterion?.meta?.['condition'] === 'string' ? (criterion.meta['condition'] as string) : null;
   const appliedCondition =
     criterion && condition && siblingCriteria.length > 1 && (legalVerdict === 'PASS' || legalVerdict === 'FAIL')
@@ -282,6 +305,7 @@ export function run(args: EvaluateArgs, graph: OntologyGraph) {
   };
 
   const basisIds: string[] = [];
+  if (criterionId && graph.get(criterionId)?.meta.deprecated === true) basisIds.push(criterionId);
   if (criterion) basisIds.push(criterion.id);
   if (resolvedTest) basisIds.push(resolvedTest.id);
   for (const id of legalBasis) basisIds.push(id);
@@ -325,7 +349,8 @@ function formatCriterion(
   // threshold가 프로젝트 주입 대기 상태일 때 "≥ null MPa" 같은 누출 텍스트를 막는다.
   const t = m['threshold'];
   const hasThreshold = t !== null && t !== undefined;
-  const thresholdLabel = hasThreshold ? String(t) : '<프로젝트 주입 대기>';
+  if (m['sourceStatus'] === 'skeleton') return `${c.name} — 수치 기준은 적용 규격과 공사시방서에서 확인`;
+  const thresholdLabel = hasThreshold ? String(t) : '현장 기준 확인 필요';
   switch (op) {
     case 'tolerance':
       expr = `${m['target']} ± ${m['plusMinus']} ${unit}`;
@@ -408,9 +433,6 @@ function inferExpertContext(
   }
   if (id === 'criteria.air_content_general' || id.startsWith('criteria.air_content_')) {
     return '베테랑 시각: AE제 투입량·배합 변경·운반 중 공기량 손실 의심.';
-  }
-  if (id === 'criteria.compressive_strength_design') {
-    return '베테랑 시각: 양생 불량·배합수 과다·공시체 관리 의심 — 코어·비파괴로 후속 검증.';
   }
   if (id.startsWith('criteria.concrete_temperature_')) {
     return '베테랑 시각: 한중·서중 대책 적용 여부 확인. 배합·운반·양생 단계 점검.';

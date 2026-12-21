@@ -1,3 +1,4 @@
+import { activeCriteria } from '../knowledge/work-tests.js';
 import { obligationBlock } from './_compile-common.js';
 import { resolveWorkType } from '../ontology/resolver.js';
 import { getSchema } from '../schemas/loader.js';
@@ -6,7 +7,7 @@ import { mergeBasis, schemaLegalBasisRefs, checkpointView } from "./_compile-com
 import type { ToolSpec } from '../lib/types.js';
 import type { OntologyGraph } from '../ontology/graph.js';
 import { decodeMixCode } from '../knowledge/mix-code.js';
-import { standardRowsOf, type StandardRowView } from '../knowledge/test-standard-links.js';
+import { planPreview, planStandards, type StandardRowView } from '../knowledge/test-standard-links.js';
 
 export const spec: ToolSpec = {
   name: 'compile_concrete_pour_references',
@@ -53,7 +54,7 @@ export function run(args: CompilePourArgs, graph: OntologyGraph) {
 
   const tests = new Map<
     string,
-    { id: string; name: string; method?: string; frequency?: string; standardRows: StandardRowView[]; typicalAcceptance?: string }
+    { id: string; name: string; method?: string; frequency?: string | null; standardRows: StandardRowView[]; typicalAcceptance?: string }
   >();
   const criteria = new Map<string, Record<string, unknown>>();
   for (const m of n1['usesMaterial'] ?? []) {
@@ -62,11 +63,10 @@ export function run(args: CompilePourArgs, graph: OntologyGraph) {
         id: t.id,
         name: t.name,
         method: t.meta?.['method'] as string | undefined,
-        frequency: t.meta?.['frequency'] as string | undefined,
-        standardRows: standardRowsOf(t),
+        ...planPreview(planStandards(m, t)),
         typicalAcceptance: t.meta?.['typicalAcceptance'] as string | undefined,
       });
-      for (const c of graph.neighbors(t.id)['hasAcceptanceCriteria'] ?? []) {
+      for (const c of activeCriteria(graph, t.id)) {
         criteria.set(c.id, {
           id: c.id,
           name: c.name,

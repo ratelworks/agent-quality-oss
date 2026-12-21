@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { DocumentSchema, SchemaField } from "../schemas/loader.js";
+import { normalizePlanRows } from "./plan-rows.js";
 import {
   enumLabel,
   enumValues,
@@ -19,11 +20,11 @@ import {
 } from "../schemas/fields.js";
 
 // ───── 상수 ─────
-/** 표를 여러 줄 글자로 적을 때 한 건 안에서 열을 나누는 문자 */
 /** 목록 항목에 {…} 가 왔을 때의 안내 */
 const LIST_ITEM_NOT_RECORD = '목록의 항목은 글자로 적어야 합니다 — 묶음 값({…})이 아니라 ["첫째 항목", "둘째 항목"] 처럼 적으세요';
 /** 글자 칸에 {…} 가 왔을 때의 안내 */
 const TEXT_NOT_RECORD = '글자로 적어야 하는 칸에 묶음 값({…})이 왔습니다 — 글자 하나로 적으세요 (예: "홍길동")';
+/** 표를 여러 줄 글자로 적을 때 한 건 안에서 열을 나누는 문자 */
 export const COLUMN_SEPARATOR = "|";
 /** 묶음 필드를 항목 구분 없이 한 줄 글자로 받았을 때 그 글자를 담는 키 */
 export const FREE_TEXT_KEY = "";
@@ -34,6 +35,35 @@ const DATE_TEXT = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/;
 const DATETIME_TEXT = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 const DATE_EXAMPLE = "2026-03-15";
 const DATETIME_EXAMPLE = "2026-03-15 09:30";
+const COUNT_CELLS = /^(?:testCount|planned|executed|passed|failed|retest|(?:prev|month|total)(?:Executed|Passed|Failed|Retest)|(?:total|pass|fail)Count)$/;
+const COUNT_TEXT = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\s*(?:회|건))?$/u;
+const UNKNOWN_EVIDENCE = /^(?:[-–—.?]+|불명|미확인|미기재|미상|미정|없음|미제출|확인\s*필요|해당\s*없음|n\/?a|null|unknown)$/iu;
+const BLANK_MARKUP = /&(?:nbsp|#0*160|#x0*a0);|<br\s*\/?\s*>|[\u200b-\u200d\u2060]/giu;
+
+// kbd: 00-index.md#1-2
+// 양식의 fields·note에 비춰 한 건의 내용을 확인할 수 있는 최소 열을 정한다.
+// 법정 의무 목록이 아니다. 서명·날인, 조건부 조치, 재시험, 비고는 없어도 된다.
+// 검측 전 작성하는 체크리스트는 검사 기준까지만, 실시대장은 실제 결과까지 확인한다.
+const REQUIRED_CELLS: Record<string, readonly string[]> = {
+  "qc_assignment_notice.personnel": ["name", "grade", "assignedRole"],
+  "quality_test_plan.testItems": ["workType", "testItem", "plannedQuantity", "testFrequency", "testCount"],
+  "quality_test_plan.labEquipment": ["equipmentName", "spec", "unit", "quantity"],
+  "quality_test_plan.qcPersonnel": ["name", "grade", "qcServicePeriod", "qualification"],
+  "quality_inspection_register.entries": ["inspectionDate", "material", "inspectionPlace", "inspectionItem", "criterion", "testResult", "resultVerdict"],
+  "quality_inspection_summary.items": ["workType", "testKind", "planned", "executed"],
+  "quality_inspection_report.items": ["checkItem", "result"],
+  "test_request.items": ["testItem", "method", "standard"],
+  "inspection_checklist.items": ["checkItem", "criterion"],
+  "quality_daily_log.workActivities": ["workType", "location", "activity"],
+  "quality_audit_report.items": ["clause", "finding", "evidence"],
+  "ready_mixed_placement_check.equipment": ["equipmentName", "unitsUsed", "checkResult"],
+  "ready_mixed_placement_check.materials": ["checkItem", "checkResult"],
+  "ready_mixed_placement_check.tests": ["testKind", "specCriterion", "totalCount"],
+  "asphalt_placement_check.equipment": ["equipmentName", "unitsUsed", "checkResult"],
+  "asphalt_placement_check.tests": ["stage", "testKind", "specCriterion", "totalCount"],
+  "monthly_test_report.items": ["workType", "testKind", "planned", "monthExecuted"],
+  "defective_material_disposal_pledge.confirmers": ["role", "name"],
+};
 
 export type DraftValue = string | string[] | Record<string, string> | Array<Record<string, string>>;
 
@@ -72,6 +102,17 @@ export interface NormalizedDraft {
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** 줄바꿈과 공백만 보이는 칸은 비어 있다. 값이 있으면 적은 표기 그대로 둔다. */
+export function cellText(value: string): string {
+  return value.replace(BLANK_MARKUP, "").trim() ? value.trim() : "";
+}
+
+/** 서류 간 대조와 조치 이력에서 미확인 표기를 실적으로 사용하지 않는다. */
+export function evidenceText(value?: string): string {
+  const text = cellText(value ?? "").normalize("NFC");
+  return UNKNOWN_EVIDENCE.test(text) ? "" : text;
 }
 
 function toText(v: unknown): string {
@@ -185,7 +226,7 @@ function normalizeValue(
         }
         const cells = toText(item)
           .split(COLUMN_SEPARATOR)
-          .map((c) => c.trim());
+          .map((cell) => cell.trim());
         if (cells.every((c) => c === "")) return;
         if (cells.length > columns.length) {
           problems.push(`${where}항목이 ${cells.length}개인데 이 표의 열은 ${columns.length}개입니다`);
@@ -215,9 +256,55 @@ function normalizeValue(
 }
 
 function isFilled(value: DraftValue): boolean {
-  if (typeof value === "string") return value !== "";
-  if (Array.isArray(value)) return value.length > 0;
-  return Object.keys(value).length > 0;
+  // 본문은 입력 기호를 그대로 보존한다. 공란 여부만 표시용 공백과 줄바꿈을 걷어낸 뒤 판단한다.
+  if (typeof value === "string") return !!cellText(value);
+  return Object.values(value).some((part) => isFilled(part));
+}
+
+export function requiredRowKeys(docId: string, name: string): readonly string[] {
+  return REQUIRED_CELLS[`${docId}.${name}`] ?? [];
+}
+
+/** 범위·부분합·서술의 첫 숫자를 횟수로 오인하지 않는다. */
+export function countOf(value?: string): number | null {
+  const match = COUNT_TEXT.exec(value?.trim() ?? "");
+  if (!match?.[1]) return null;
+  const count = Number(match[1].replaceAll(",", ""));
+  return Number.isSafeInteger(count) ? count : null;
+}
+
+/** 같은 검사를 입력과 본문 양쪽에 적용한다. 누락은 별도로 알린다. */
+export function rowFormatProblems(docId: string, rows: readonly Record<string, string>[]): string[] {
+  const problems: string[] = [];
+  rows.forEach((row, i) => {
+    for (const [key, value] of Object.entries(row)) {
+      if (!value) continue;
+      const errors: string[] = [];
+      if (key === "inspectionDate") checkDate(value, false, errors);
+      if (COUNT_CELLS.test(key) && countOf(value) === null) errors.push("0 이상의 정수 하나로 적으세요.");
+      for (const error of errors) problems.push(`${i + 1}행 — ${subFieldLabel(key, docId)} — ${error}`);
+    }
+  });
+  return problems;
+}
+
+/** 입력값과 본문 표에 똑같은 행 검사를 적용한다. 숫자 0도 입력값이다. */
+export function missingRowCells(docId: string, name: string, rows: readonly Record<string, string>[]): string[] {
+  const keys = requiredRowKeys(docId, name);
+  return rows.flatMap((row, i) => keys.filter((key) => !cellText(row[key] ?? ""))
+    .map((key) => `${i + 1}행 — ${subFieldLabel(key, docId)} 누락`));
+}
+
+/** 빈도 등 자동 기입이 끝난 뒤에도 실제 표의 상태를 기준으로 센다. */
+export function refreshRequiredFields(draft: NormalizedDraft): void {
+  for (const field of draft.fields) {
+    if (!field.required || field.kind !== "rows" || !Array.isArray(field.value)) continue;
+    const rows = field.value.filter((row): row is Record<string, string> => typeof row === "object");
+    const gaps = missingRowCells(draft.docId, field.name, rows);
+    if (gaps.length) field.missingCells = gaps;
+    else delete field.missingCells;
+  }
+  draft.missingRequired = draft.fields.filter((f) => f.required && (!f.filled || f.missingCells?.length));
 }
 
 /** 묶음 필드의 값을 평평한 키(`필드.항목`)로 보낸 입력을 모은다 */
@@ -255,18 +342,12 @@ export function normalizeDraft(schema: DocumentSchema, input: unknown): Normaliz
         used.add(label);
       }
       if (kind === "group" && value === undefined) value = collectDotted(raw, field.name, used) ?? undefined;
+      if (field.name === "testItems" && schema.id === "quality_test_plan") value = normalizePlanRows(value);
 
       const problems: string[] = [];
       const normalized = normalizeValue(field, kind, columns, value, problems);
-      const missingCells: string[] = [];
-      if (schema.id === "inspection_checklist" && field.name === "items" && Array.isArray(normalized)) {
-        normalized.forEach((row, i) => {
-          for (const key of ["checkItem", "criterion"]) {
-            if (typeof row !== "object" || !row[key]?.trim()) {
-              missingCells.push(`${i + 1}행 — ${subFieldLabel(key, schema.id)} 누락`);
-            }
-          }
-        });
+      if (kind === "rows" && Array.isArray(normalized)) {
+        problems.push(...rowFormatProblems(schema.id, normalized.filter((r): r is Record<string, string> => typeof r === "object")));
       }
       fields.push({
         sectionKey: section.key,
@@ -279,19 +360,20 @@ export function normalizeDraft(schema: DocumentSchema, input: unknown): Normaliz
         columns,
         value: normalized,
         filled: isFilled(normalized),
-        ...(missingCells.length ? { missingCells } : {}),
         problems,
         ...(field.seal ? { seal: field.seal } : {}),
       });
     }
   }
 
-  return {
+  const draft: NormalizedDraft = {
     docId: schema.id,
     fields,
-    missingRequired: fields.filter((f) => f.required && (!f.filled || f.missingCells?.length)),
+    missingRequired: [],
     unknownKeys: Object.keys(raw).filter((k) => !used.has(k)),
   };
+  refreshRequiredFields(draft);
+  return draft;
 }
 
 /** 값 하나를 사람이 읽는 한 줄 글자로 (선택형은 한글 이름) */

@@ -12,7 +12,9 @@
         "00-index.md#1-1"
       ],
       "source": [
-        "src/ontology/standard-bridge.json"
+        "src/ontology/standard-bridge.json",
+        "src/ontology/inspection-steps.json",
+        "src/ontology/graph/nodes/inspections/formwork_stripping.jsonld"
       ],
       "files": [
         "src/ontology/resolver.ts",
@@ -23,10 +25,16 @@
         "src/tools/compile-ncr-references.ts",
         "src/tools/chain-daily-quality-briefing.ts",
         "src/tools/map-quality-basis.ts",
-        "src/tools/get-work-quality-profile.ts"
+        "src/tools/get-work-quality-profile.ts",
+        "src/knowledge/work-tests.ts",
+        "src/knowledge/inspection-items.ts",
+        "src/tools/chain-quality-inspection.ts",
+        "src/tools/resolve-worktype.ts",
+        "src/tools/discover-relevant-domain.ts"
       ],
       "tests": [
-        "tests/inspection-evidence.test.mjs"
+        "tests/inspection-evidence.test.mjs",
+        "tests/quality-workflow.test.mjs"
       ],
       "gaps": [
         "부분 대응과 현장별 일정은 담당자가 확인한다."
@@ -50,10 +58,13 @@
         "src/tools/review-inspection-evidence.ts",
         "src/tools/review-quality-document.ts",
         "src/lib/draft.ts",
-        "src/lib/document-body.ts"
+        "src/lib/document-body.ts",
+        "src/tools/generate-quality-document.ts"
       ],
       "tests": [
-        "tests/inspection-evidence.test.mjs"
+        "tests/inspection-evidence.test.mjs",
+        "tests/document-cells.test.mjs",
+        "tests/quality-workflow.test.mjs"
       ],
       "gaps": [
         "원자료의 진위와 검사 결과 및 서명은 담당자가 확인한다."
@@ -71,19 +82,86 @@
         "00-index.md#1-3"
       ],
       "source": [
-        "src/tools/evaluate-observation.ts"
+        "src/tools/evaluate-observation.ts",
+        "src/ontology/project-quantities.json",
+        "src/ontology/graph/nodes/criteria/compressive_strength_design.jsonld"
       ],
       "files": [
         "src/judgment/evaluate.ts",
         "src/judgment/veto.ts",
         "src/tools/chain-test-report-review.ts",
-        "src/tools/chain-nonconformance-report.ts"
+        "src/tools/chain-nonconformance-report.ts",
+        "src/tools/evaluate-observation.ts",
+        "src/lib/nonconformance-followup.ts",
+        "src/lib/project-comparison.ts",
+        "src/knowledge/test-standard-links.ts",
+        "src/judgment/select-criterion.ts",
+        "src/tools/compile-quality-inspection-register-references.ts",
+        "src/tools/explain-quality-decision-path.ts"
       ],
       "tests": [
-        "tests/inspection-evidence.test.mjs"
+        "tests/inspection-evidence.test.mjs",
+        "tests/nonconformance-followup.test.mjs",
+        "tests/quality-workflow.test.mjs"
       ],
       "gaps": [
-        "자유 문장의 모든 표현을 판별할 수 없으므로 시험 원본과 대조한다."
+        "자유 문장의 모든 표현을 판별할 수 없으므로 시험 원본과 대조한다.",
+        "시험별 원본과 현장 한계값의 적용 여부, 시정조치 종결은 담당자가 확인한다."
+      ]
+    },
+    {
+      "id": "plan-quantities",
+      "roles": [
+        "quality"
+      ],
+      "work": "품질시험계획과 물량에 따른 시험 횟수 확인",
+      "owner": "code",
+      "status": "partial",
+      "knowledge": [
+        "00-index.md#1-4"
+      ],
+      "source": [
+        "src/ontology/plan-scope.json",
+        "src/schemas/document-schemas.json",
+        "src/ontology/graph/nodes/tests/soil_compaction.jsonld"
+      ],
+      "files": [
+        "src/knowledge/test-standard-links.ts",
+        "src/tools/chain-quality-test-plan.ts",
+        "src/tools/compile-quality-test-plan-references.ts",
+        "src/lib/plan-rows.ts",
+        "src/lib/test-plan-fill.ts"
+      ],
+      "tests": [
+        "tests/plan-rows.test.mjs"
+      ],
+      "gaps": [
+        "빈도 후보와 잔량, 현장별 시험 횟수 조정은 담당자가 확인한다."
+      ]
+    },
+    {
+      "id": "material-receipt",
+      "roles": [
+        "quality"
+      ],
+      "work": "반입한 자재의 승인 자료·납품서·성적서 대조",
+      "owner": "code",
+      "status": "partial",
+      "knowledge": [
+        "00-index.md#1-5"
+      ],
+      "source": [
+        "src/ontology/graph/nodes/materials"
+      ],
+      "files": [
+        "src/lib/material-receipt.ts",
+        "src/tools/get-material-quality-profile.ts"
+      ],
+      "tests": [
+        "tests/material-receipt.test.mjs"
+      ],
+      "gaps": [
+        "사용 승인과 원본의 진위는 담당자가 확인한다."
       ]
     }
   ]

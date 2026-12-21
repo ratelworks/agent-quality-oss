@@ -3,6 +3,7 @@
  * 시행규칙 §50① + 별지 제42호 + entry 템플릿(검사·시험 1건 단위) + 별지 제43호 산출 안내.
  */
 
+import { activeCriteria } from '../knowledge/work-tests.js';
 import { obligationBlock } from './_compile-common.js';
 import { getSchema } from '../schemas/loader.js';
 import { buildResponse } from './_response.js';
@@ -53,10 +54,7 @@ export function run(args: CompileQirArgs, graph: OntologyGraph) {
   if (mode === 'entry_template') {
     // 시험 종류 입력 시 해당 시험의 criterion·표준 자동 매핑
     const testE = testItemId ? graph.get(testItemId) : null;
-    const accIds = testE?.relations?.['hasAcceptanceCriteria'] ?? [];
-    const accs = accIds
-      .map((id) => graph.get(id))
-      .filter((e) => e != null)
+    const accs = (testE ? activeCriteria(graph, testE.id) : [])
       .map((e) => ({
         id: e!.id,
         name: e!.name,

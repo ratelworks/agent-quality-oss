@@ -2,6 +2,7 @@
  * Tool: resolve_worktype
  */
 
+import { workTests } from "../knowledge/work-tests.js";
 import { resolveWorkType } from '../ontology/resolver.js';
 import { buildResponse, entityBasis } from './_response.js';
 import type { ToolSpec } from '../lib/types.js';
@@ -48,12 +49,7 @@ export function run(args: ResolveArgs, graph: OntologyGraph) {
   const neighbors = graph.neighbors(hit.id);
   const relatedMaterials = (neighbors['usesMaterial'] ?? []).map((m) => ({ id: m.id, name: m.name }));
 
-  const relatedTests = new Map<string, { id: string; name: string }>();
-  for (const m of neighbors['usesMaterial'] ?? []) {
-    for (const t of graph.neighbors(m.id)['requiresTest'] ?? []) {
-      relatedTests.set(t.id, { id: t.id, name: t.name });
-    }
-  }
+  const relatedTests = workTests(graph, hit.id).map(({ id, name }) => ({ id, name }));
 
   const result = {
     input,
@@ -67,11 +63,11 @@ export function run(args: ResolveArgs, graph: OntologyGraph) {
       parent: (work?.meta?.['parent'] as string | undefined) ?? null,
     },
     relatedMaterials,
-    relatedTests: [...relatedTests.values()],
+    relatedTests,
   };
 
   const basis = entityBasis(
-    [hit.id, ...relatedMaterials.map((m) => m.id), ...relatedTests.keys()],
+    [hit.id, ...relatedMaterials.map((m) => m.id), ...relatedTests.map((t) => t.id)],
     1,
   );
 

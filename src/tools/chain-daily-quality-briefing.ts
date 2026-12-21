@@ -5,10 +5,11 @@
 //       브리핑 카드 조립. 아침 회의·일일 품질 점검 준비용.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { inspectionItems } from "../knowledge/inspection-items.js";
+import { workTests, testGuidance } from "../knowledge/work-tests.js";
 import { run as resolveWorktype } from "./resolve-worktype.js";
 import { buildResponse } from "./_response.js";
 import { mergeBasis, checkpointView, type CheckpointView } from "./_compile-common.js";
-import { standardRowsOf, type StandardRowView } from "../knowledge/test-standard-links.js";
 import type { ToolSpec, BasisRef, ToolResponse } from "../lib/types.js";
 import type { OntologyGraph } from "../ontology/graph.js";
 
@@ -39,7 +40,9 @@ interface BriefingCard {
   risks: { id: string; name: string; severity: string | null }[];
   /** 검측 지점 — 무엇을 확인하는지(checkItems)와 근거 조항을 함께 준다 */
   inspections: (CheckpointView & { timing: string | null })[];
-  tests: { id: string; name: string; frequency: string | null; standardRows: StandardRowView[] }[];
+  tests: (ReturnType<typeof testGuidance> & {
+    id: string; name: string;
+  })[];
   requiredDocs: { id: string; name: string }[];
 }
 
@@ -67,7 +70,7 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
     }));
     const inspections = (n["hasInspectionCheckpoint"] ?? []).map((i) => {
       const point = checkpointView(i);
-      return { ...point, timing: point.stage };
+      return { ...point, timing: point.stage, items: inspectionItems(i) };
     });
 
     const tests: BriefingCard["tests"] = [];
@@ -77,21 +80,17 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
         requiredDocs.set(doc.id, { id: doc.id, name: doc.name });
       }
     }
+    for (const test of workTests(graph, workId)) {
+      const guidance = testGuidance(graph, test, workId);
+      tests.push({
+        id: test.id,
+        name: test.name,
+        ...guidance,
+      });
+      for (const doc of guidance.evidence) requiredDocs.set(doc.id, doc);
+    }
     for (const m of n["usesMaterial"] ?? []) {
       const mn = graph.neighbors(m.id);
-      for (const t of mn["requiresTest"] ?? []) {
-        if (!tests.find((x) => x.id === t.id)) {
-          tests.push({
-            id: t.id,
-            name: t.name,
-            frequency: (t.meta?.["frequency"] as string | undefined) ?? null,
-            standardRows: standardRowsOf(t),
-          });
-        }
-        for (const d of graph.neighbors(t.id)["requiresEvidence"] ?? []) {
-          requiredDocs.set(d.id, { id: d.id, name: d.name });
-        }
-      }
       for (const d of mn["requiresDocument"] ?? []) {
         requiredDocs.set(d.id, { id: d.id, name: d.name });
       }
@@ -125,7 +124,7 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
         }
       : {}),
     usage:
-      "공종 카드별로 ① risks 를 아침 회의에서 공유 ② inspections 의 stage 로 검측 단계 확인 (요청 시점은 현장 검측업무지침·계약에 따름) ③ tests·requiredDocs 로 오늘 챙길 시험·서류 준비. 시행은 현장 판단.",
+      "공종 카드별로 ① risks 를 아침 회의에서 공유 ② inspections 의 stage 로 검측 단계 확인 (요청 시점은 현장 검측업무지침·계약에 따름) ③ tests의 timing과 적용 조건을 확인해 해당하는 시험·증빙만 준비. needsProjectCriteria가 참이면 현장 시방서와 시험 기준을 확인합니다.",
   };
 
   return buildResponse(
@@ -136,6 +135,8 @@ export function run(args: ChainBriefingArgs, graph: OntologyGraph): ToolResponse
       ...(basisGroups.length === 0 ? [[{ type: "ontology_meta", id: "no_match", priority: 3, note: "공종 해석 실패" } as BasisRef]] : []),
       ...basisGroups,
       cards.flatMap((c) => [
+        ...c.tests.flatMap((t) => [t.id, ...t.verifiedCriteria.map((a) => a.id)])
+          .map((id) => ({ type: "ontology", id, priority: 2 }) as BasisRef),
         ...c.risks.map((r) => ({ type: "ontology", id: r.id, priority: 2 }) as BasisRef),
         ...c.requiredDocs.map((d) => ({ type: "ontology", id: d.id, priority: 2 }) as BasisRef),
         ...c.inspections.map((i) => ({ type: "ontology", id: i.id, priority: 2 }) as BasisRef),

@@ -22,6 +22,11 @@
         "category": "",
         "item": "함수비",
         "section": "흙 및 혼합골재"
+      },
+      {
+        "category": "",
+        "item": "함수비",
+        "section": "수공구조물공사"
       }
     ]
   },
@@ -29,7 +34,8 @@
     "material:soil"
   ],
   "relatedWork": [
-    "work:earthwork"
+    "work:earthwork",
+    "work:hydraulic_structure"
   ],
   "requiresEvidence": [
     "doc:site_test_record"

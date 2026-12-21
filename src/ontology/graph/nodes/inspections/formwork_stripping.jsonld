@@ -1,0 +1,62 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "inspection:formwork_stripping",
+  "@type": "InspectionCheckpoint",
+  "name": "거푸집 해체 직전 부재별 해체강도 검측",
+  "aliases": [
+    "거푸집 해체",
+    "거푸집널 해체",
+    "해체 전 검측"
+  ],
+  "_meta": {
+    "stage": "before",
+    "rule": "기초, 보, 기둥, 벽 등의 측면 거푸집널 — 압축강도 5 MPa 이상(시험에 의할 경우). 평균기온 10 ℃ 이상이면 표 3.3-2 의 재령이 지난 뒤 시험 없이 해체할 수 있다. 내구성이 중요한 구조물의 측면 거푸집널 — 압축강도 10 MPa 이상. 슬래브 및 보의 밑면, 아치 내면 — 단층구조: 설계기준압축강도의 2/3배 이상 또한 최소 14 MPa 이상. 다층구조: 설계기준압축강도 이상(필러 동바리 구조는 구조계산으로 기간을 단축할 수 있으나 그 경우에도 최소 14 MPa). 압축강도는 KCI-CT 118 에 따라 양생한 현장양생공시체로 확인한다.",
+    "reference": "KCS 14 20 12 3.3.1 표 3.3-1 및 주 1)",
+    "verifiedAgainst": [
+      {
+        "standard": "KCS 14 20 12",
+        "edition": "2024-12-30",
+        "clause": "3.3.1 표 3.3-1",
+        "quotes": [
+          "기초, 보, 기둥, 벽 등의 측면 | 5 MPa이상"
+        ]
+      },
+      {
+        "standard": "KCS 14 20 12",
+        "edition": "2024-12-30",
+        "clause": "3.3.1 표 3.3-1 주 1)",
+        "quotes": [
+          "내구성이 중요한 구조물의 경우 10MPa 이상"
+        ]
+      },
+      {
+        "standard": "KCS 14 20 12",
+        "edition": "2024-12-30",
+        "clause": "3.3.1 표 3.3-1",
+        "quotes": [
+          "단층구조인 경우 | 설계기준압축강도의 2/3배 이상",
+          "최소강도 14MPa 이상",
+          "다층구조인 경우 | 설계기준 압축강도 이상",
+          "단, 이 경우라도 최소강도는 14 MPa 이상으로 함",
+          "KCI-CT 118에 따라 양생한 현장양생공시체를 사용하여야 한다"
+        ]
+      }
+    ],
+    "sourceStatus": "verified"
+  },
+  "verifies": [
+    "risk:formwork_premature_stripping"
+  ],
+  "isBasedOn": [
+    "standard:kcs_14_20.12.3_3"
+  ],
+  "requiresEvidence": [
+    "doc:inspection_request",
+    "doc:structural_drawing",
+    "doc:site_test_record",
+    "doc:specimen_record"
+  ],
+  "relatedWork": [
+    "work:formwork_shoring"
+  ]
+}

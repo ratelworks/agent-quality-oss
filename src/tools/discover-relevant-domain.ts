@@ -10,6 +10,7 @@
  * 현장 표현 자료로 견줘 그래프 노드·법령 조문·품질시험기준(업무지침 별표 2) 행을 함께 찾는다.
  */
 
+import { activeCriteria, workTests } from "../knowledge/work-tests.js";
 import { searchEntities } from '../ontology/resolver.js';
 import { searchLawArticlesBySentence, searchNodesBySentence, searchTestRowsBySentence } from '../knowledge/field-search.js';
 import { buildResponse } from './_response.js';
@@ -73,7 +74,7 @@ export function run(args: DiscoverArgs, graph: OntologyGraph) {
       const before = merged.get(h.entity.id);
       if (!before || before.score < score) merged.set(h.entity.id, { id: h.entity.id, name: h.entity.name, score });
     }
-    const hits = [...merged.values()].sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1)).slice(0, maxResults);
+    const hits = [...merged.values()].filter((hit) => graph.get(hit.id)?.meta.deprecated !== true).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1)).slice(0, maxResults);
     buckets[type] = hits;
     for (const h of hits) allBasis.push(h.id);
   }
@@ -119,23 +120,20 @@ export function run(args: DiscoverArgs, graph: OntologyGraph) {
           if (!seen.has(e.id)) arr.push({ id: e.id, name: e.name, score: 0.5 });
         }
       }
-      // 자재 → 시험 (2-hop) 자동 확장. "콘크리트 타설" 입력 시 슬럼프/공기량 등 시험이 비어 있던 이슈 해소.
+      // 명시적으로 검색된 시험은 남기고, 공종에 맞는 시험을 추가한다.
       const testArr = buckets['TestItem'] ?? (buckets['TestItem'] = []);
       const seenT = new Set(testArr.map((x) => x.id));
-      for (const m of n1['usesMaterial'] ?? []) {
-        for (const t of graph.neighbors(m.id)['requiresTest'] ?? []) {
-          if (!seenT.has(t.id)) {
-            testArr.push({ id: t.id, name: t.name, score: 0.4 });
-            seenT.add(t.id);
-            allBasis.push(t.id);
-          }
+      for (const t of workTests(graph, primaryWork.id)) {
+        if (!seenT.has(t.id)) {
+          testArr.push({ id: t.id, name: t.name, score: 0.4 });
+          allBasis.push(t.id);
         }
       }
       // 시험 → AcceptanceCriteria 1-hop도 채움.
       const acArr = buckets['AcceptanceCriteria'] ?? (buckets['AcceptanceCriteria'] = []);
       const seenAc = new Set(acArr.map((x) => x.id));
       for (const t of testArr) {
-        for (const c of graph.neighbors(t.id)['hasAcceptanceCriteria'] ?? []) {
+        for (const c of activeCriteria(graph, t.id)) {
           if (!seenAc.has(c.id)) {
             acArr.push({ id: c.id, name: c.name, score: 0.3 });
             seenAc.add(c.id);

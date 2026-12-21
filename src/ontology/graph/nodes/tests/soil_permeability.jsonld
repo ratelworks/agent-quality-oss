@@ -10,7 +10,7 @@
   ],
   "_meta": {
     "method": "KS F 2322 흙의 투수 시험",
-    "timing": "차수재·제체 다짐 시",
+    "timing": "시방서에서 정한 토공 조사·성토 시점 또는 차수재·제체 다짐 시",
     "frequency": "토질변화시마다 (별표2 — 흙댐·용배수로)",
     "typicalAcceptance": "차수 목표 투수계수는 설계도서/KCS 확보 시 — 시험종목·방법 커버리지",
     "testStandardRows": [
@@ -25,6 +25,11 @@
       {
         "category": "샌드매트 및 샌드드레인용 모래",
         "item": "투수계수"
+      },
+      {
+        "category": "",
+        "item": "투수",
+        "section": "수공구조물공사"
       }
     ]
   },
@@ -32,6 +37,7 @@
     "material:soil"
   ],
   "relatedWork": [
+    "work:earthwork",
     "work:hydraulic_structure"
   ],
   "hasAcceptanceCriteria": [

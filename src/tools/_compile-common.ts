@@ -86,7 +86,7 @@ export function checkpointView(c: { id: string; name: string; meta?: Record<stri
     stage: typeof meta["stage"] === "string" ? meta["stage"] : null,
     checkItems: typeof meta["rule"] === "string" ? meta["rule"] : null,
     reference: typeof meta["reference"] === "string" ? meta["reference"] : null,
-    checkedAgainst: anchors.length > 0 ? anchors.map((a) => `${a.standard} ${a.edition} 판`).join(" · ") : null,
+    checkedAgainst: anchors.length > 0 ? [...new Set(anchors.map((a) => `${a.standard} ${a.edition} 판`))].join(" · ") : null,
   };
 }
 

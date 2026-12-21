@@ -333,8 +333,7 @@ function evalThreshold(
   unit: string,
 ): Judgment {
   if (threshold === null || threshold === undefined) {
-    const note = op === 'ge' || op === 'gt' ? ' (예: fck)' : '';
-    return mk(base, 'UNDETERMINED', 'n/a', v, unit, `threshold가 프로젝트 주입 대기 상태${note}`);
+    return mk(base, 'UNDETERMINED', 'n/a', v, unit, '이 시험에 적용할 수치 기준이 없습니다. 해당 규격과 현장 시방서의 적용 조건·기준값·단위를 확인하세요.');
   }
   const upper = op === 'le' || op === 'lt';
   const inclusive = op === 'le' || op === 'ge';

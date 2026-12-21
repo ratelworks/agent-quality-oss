@@ -16,6 +16,12 @@
     "timing": "성토·다짐 시공 중",
     "frequency": "업무지침 별표 2 — 부위에 따라 다름(예: 되메우기 및 구조물 뒷채움의 현장밀도는 독립구조물 개소별 3층마다, 다짐은 재질 변화시마다)",
     "typicalAcceptance": "흙쌓기 노체부 최대건조밀도의 90 % 이상(1층 다짐 완료 후 두께 300 mm 이하), 노상부 95 % 이상(200 mm 이하) — KCS 11 20 20 3.2.16",
+    "testItemNames": {
+      "다짐도": "현장밀도",
+      "상대다짐도": "현장밀도",
+      "들밀도": "현장밀도",
+      "건조밀도": "현장밀도"
+    },
     "testStandardRows": [
       {
         "category": "되메우기 및 구조물뒷채움",
@@ -52,6 +58,16 @@
       {
         "category": "흙댐의중심점토",
         "item": "현장밀도"
+      },
+      {
+        "category": "",
+        "item": "다짐",
+        "section": "토공사 및 기초공사"
+      },
+      {
+        "category": "",
+        "item": "다짐",
+        "section": "수공구조물공사"
       }
     ]
   },
@@ -59,7 +75,8 @@
     "material:soil"
   ],
   "relatedWork": [
-    "work:earthwork"
+    "work:earthwork",
+    "work:hydraulic_structure"
   ],
   "hasAcceptanceCriteria": [
     "criteria:soil_compaction_subgrade",

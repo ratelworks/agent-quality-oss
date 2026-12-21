@@ -28,7 +28,7 @@ const PARTICIPANT_ROW_HEIGHT = 34192;
 const { loadOntologySync } = await import("../../src/ontology/loader.js");
 const { OntologyGraph } = await import("../../src/ontology/graph.js");
 const { getSchema } = await import("../../src/schemas/loader.js");
-const { enumValues, fieldKind } = await import("../../src/schemas/fields.js");
+const { sampleValues } = await import("./document-samples.js");
 const { buildDocumentBody } = await import("../../src/lib/document-body.js");
 const { unzip } = await import("../../src/lib/zip.js");
 const { fillOfficialForm, officialFormDocIds, officialFormMap } = await import("../../src/lib/official-form.js");
@@ -158,29 +158,6 @@ function original(docId: string): Map<string, Buffer> {
   const map = officialFormMap(docId);
   if (!map) throw new Error(`서식 원본 없음: ${docId}`);
   return unzip(readFileSync(officialFormPath(map)));
-}
-
-/** 양식의 모든 칸을 종류에 맞는 값으로 채운다 — 특수 문자를 일부러 넣는다 */
-function sampleValues(docId: string): Record<string, unknown> {
-  const schema = getSchema(docId);
-  if (!schema) throw new Error(`양식 없음: ${docId}`);
-  const values: Record<string, unknown> = {};
-  for (const section of schema.sections) {
-    for (const field of section.fields) {
-      const kind = fieldKind(field);
-      const subs = field.fields ?? [];
-      if (kind === "number") values[field.name] = 12.5;
-      else if (kind === "date") values[field.name] = "2026-03-15";
-      else if (kind === "datetime") values[field.name] = "2026-03-15 09:30";
-      else if (kind === "choice") values[field.name] = enumValues(field)[0];
-      else if (kind === "group") values[field.name] = Object.fromEntries(subs.map((k) => [k, `${k} 값 <A&B>`]));
-      else if (kind === "list") values[field.name] = ["첫째 항목", '둘째 "항목"'];
-      else if (kind === "rows") values[field.name] = [Object.fromEntries(subs.map((k) => [k, `${k} 1`])), Object.fromEntries(subs.map((k) => [k, `${k} 2 | 세로줄`]))];
-      else if (kind === "longText") values[field.name] = "첫 줄 내용\n둘째 줄 내용 & 기호 <태그>";
-      else values[field.name] = `${field.name} 값`;
-    }
-  }
-  return values;
 }
 
 // ── 1. 서식 원본 ───────────────────────────────────────────────────

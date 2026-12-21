@@ -12,11 +12,10 @@
 import { getSchema, listSchemaIds } from "../schemas/loader.js";
 import { buildResponse, entityBasisWithStatus } from "../lib/response.js";
 import { ERROR_CODES, QualityMcpError } from "../lib/errors.js";
-import { buildDocumentBody, renderMarkdown } from "../lib/document-body.js";
+import { prepareDocumentBody, renderMarkdown } from "../lib/document-body.js";
 import { DOCLANG_VERSION, serializeToDoclang } from "../lib/doclang-serializer.js";
 import { saveDclx, saveDocumentBytes, saveHwpxFromDoclang } from "../lib/hwpx-export.js";
 import { fillOfficialForm } from "../lib/official-form.js";
-import { fillTestPlanFrequencies } from "../lib/test-plan-fill.js";
 import type { BasisRef, ToolSpec } from "../lib/types.js";
 import type { OntologyGraph } from "../ontology/graph.js";
 
@@ -65,9 +64,7 @@ export function run(args: GenerateDocumentArgs, graph: OntologyGraph) {
     throw new QualityMcpError(ERROR_CODES.SCHEMA_NOT_FOUND, `문서 종류를 찾을 수 없습니다: ${docId}. 사용할 수 있는 종류: ${listSchemaIds().join(" · ")}`);
   }
   const format: Format = args.format ?? "dclx";
-  const body = buildDocumentBody(schema, args.formValues);
-  // 품질시험계획서의 시험 빈도는 원문 값 — 별표 2 에서 하나로 정해지면 채우고, 여럿이면 후보를 알린다
-  const frequencyFill = schema.id === "quality_test_plan" ? fillTestPlanFrequencies(body) : null;
+  const { body, frequencyFill } = prepareDocumentBody(schema, args.formValues);
   const markdown = renderMarkdown(body);
 
   const missingRequired = body.draft.missingRequired.map((f) => `${f.sectionTitle} > ${f.label}`);

@@ -365,11 +365,16 @@ console.log('\n=== C. 효과(가치) 검증 — E2E 시나리오 ===\n');
     graph,
   ) as ToolResponse<any>;
   const ea = r.result.expertAssessment;
+  const old = graph.get('criteria.compressive_strength_design');
+  const replacements = old?.meta.supersededBy;
   const ok =
-    ea?.verdict === 'UNDETERMINED' &&
-    ea?.comparison?.includes('threshold') &&
+    old?.meta.deprecated === true && old.meta.threshold === null &&
+    ea?.verdict === 'UNDETERMINED' && ea.legalVerdict === 'UNDETERMINED' &&
+    ea.applicableCriterion === null && ea.criterionId === null && ea.observedValue === null &&
+    ea.comparison?.includes('폐기') && Array.isArray(replacements) && replacements.length > 0 &&
+    replacements.every((id) => ea.neededInputs.includes(graph.get(id)?.name)) &&
     r.humanCheckpoint.required === true;
-  check('C3. fck threshold null → UNDETERMINED + 수동 판정', ok, ea?.comparison);
+  check('C3. 폐기된 압축강도 기준은 판정을 보류하고 대체 기준과 담당자 확인을 안내한다', ok, ea?.comparison);
 }
 
 {

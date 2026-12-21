@@ -8,6 +8,7 @@
  * 길잡이 + 도메인 전문성 공급의 결합형.
  */
 
+import { activeCriteria } from '../knowledge/work-tests.js';
 import { buildResponse } from './_response.js';
 import type { ToolSpec } from '../lib/types.js';
 import type { OntologyGraph } from '../ontology/graph.js';
@@ -157,10 +158,8 @@ function explainFromNcr(
     });
 
     // test → criterion
-    for (const cid of t.relations?.['hasAcceptanceCriteria'] ?? []) {
-      const c = graph.get(cid);
-      if (!c) continue;
-      allBasis.add(cid);
+    for (const c of activeCriteria(graph, t.id)) {
+      allBasis.add(c.id);
       path.push({
         step: step++,
         id: c.id,
@@ -259,10 +258,8 @@ function explainFromTest(
     role: '시험 항목',
     meta: test.meta,
   });
-  for (const cid of test.relations?.['hasAcceptanceCriteria'] ?? []) {
-    const c = graph.get(cid);
-    if (!c) continue;
-    allBasis.add(cid);
+  for (const c of activeCriteria(graph, test.id)) {
+    allBasis.add(c.id);
     path.push({
       step: step++,
       id: c.id,

@@ -7,6 +7,9 @@
  * 공종별 시험종목·시험방법·시험빈도는 업무지침 별표 2 를 행으로 푼 자료(knowledge/test-standards.ts)에서 가져온다.
  */
 
+// kbd: 00-index.md#1-4
+import { workTests, testGuidance } from '../knowledge/work-tests.js';
+import { resolveWorkType } from '../ontology/resolver.js';
 import { obligationBlock } from './_compile-common.js';
 import { getSchema } from '../schemas/loader.js';
 import { buildResponse } from './_response.js';
@@ -116,6 +119,8 @@ interface TestItemRef {
   acceptanceCriterion?: string;
   acceptanceCriterionName?: string;
   standardRef?: string[];
+  needsProjectCriteria: boolean;
+  verifiedCriteria: ReturnType<typeof testGuidance>["verifiedCriteria"];
 }
 
 export function run(args: CompileQtpArgs, graph: OntologyGraph) {
@@ -125,64 +130,37 @@ export function run(args: CompileQtpArgs, graph: OntologyGraph) {
 
   const planTarget = judgePlanTarget(facts);
 
-  // workType별 시험 항목 자동 추출 — 그래프 1-hop 순회
   const testItemRefs: TestItemRef[] = [];
+  const additionalTests: TestItemRef[] = [];
   const standardRows: WorkStandardRows[] = [];
+  const unresolvedWorkTypes: string[] = [];
   const seen = new Set<string>();
-  for (const wtId of workTypes) {
-    const wt = graph.get(wtId);
-    if (!wt || wt.type !== 'WorkType') continue;
+  for (const input of workTypes) {
+    const wtId = resolveWorkType(graph, input)?.id;
+    if (!wtId) {
+      unresolvedWorkTypes.push(input);
+      continue;
+    }
+    if (seen.has(wtId)) continue;
+    seen.add(wtId);
+    const wt = graph.require(wtId);
     const fromStandard = standardRowsFor(wt);
     if (fromStandard) standardRows.push(fromStandard);
-    const materials = wt.relations?.['usesMaterial'] ?? [];
-    const tests = wt.relations?.['hasTest'] ?? wt.relations?.['requiresTest'] ?? [];
-    for (const tId of tests) {
-      const t = graph.get(tId);
-      if (!t || t.type !== 'TestItem') continue;
-      const key = `${wtId}::${tId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const acc = (t.relations?.['hasAcceptanceCriteria'] ?? [])[0];
-      const accE = acc ? graph.get(acc) : undefined;
-      testItemRefs.push({
-        workType: wtId,
-        workTypeName: wt.name,
-        testItem: tId,
-        testItemName: t.name,
-        ...(acc !== undefined && accE
-          ? { acceptanceCriterion: acc, acceptanceCriterionName: accE.name }
-          : {}),
-        ...(accE?.relations?.['derivedFrom']
-          ? { standardRef: accE.relations['derivedFrom'] }
-          : {}),
-      });
-    }
-    for (const mId of materials) {
-      const m = graph.get(mId);
-      if (!m || m.type !== 'Material') continue;
-      for (const tId of m.relations?.['requiresTest'] ?? []) {
-        const t = graph.get(tId);
-        if (!t || t.type !== 'TestItem') continue;
-        const key = `${wtId}::${mId}::${tId}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const acc = (t.relations?.['hasAcceptanceCriteria'] ?? [])[0];
-        const accE = acc ? graph.get(acc) : undefined;
-        testItemRefs.push({
-          workType: wtId,
-          workTypeName: wt.name,
-          material: mId,
-          materialName: m.name,
-          testItem: tId,
-          testItemName: t.name,
-          ...(acc !== undefined && accE
-            ? { acceptanceCriterion: acc, acceptanceCriterionName: accE.name }
-            : {}),
-          ...(accE?.relations?.['derivedFrom']
-            ? { standardRef: accE.relations['derivedFrom'] }
-            : {}),
-        });
-      }
+    const materials = graph.neighbors(wtId).usesMaterial ?? [];
+    for (const test of workTests(graph, wtId)) {
+      const { verifiedCriteria, needsProjectCriteria } = testGuidance(graph, test, wtId);
+      // 여러 적용 조건이 있으면 첫 번째 조건을 대표값으로 고르지 않는다.
+      const only = !needsProjectCriteria && verifiedCriteria.length === 1 ? verifiedCriteria[0] : undefined;
+      const ref = {
+        workType: wtId, workTypeName: wt.name, testItem: test.id, testItemName: test.name,
+        needsProjectCriteria, verifiedCriteria,
+        ...(only ? { acceptanceCriterion: only.id, acceptanceCriterionName: only.name,
+          standardRef: graph.get(only.id)?.relations.derivedFrom } : {}),
+      };
+      const targets = materials.filter((m) => m.relations.requiresTest?.includes(test.id)
+        && (!test.relations.targetMaterial?.length || test.relations.targetMaterial.includes(m.id)));
+      if (!targets.length) additionalTests.push(ref);
+      for (const m of targets) testItemRefs.push({ ...ref, material: m.id, materialName: m.name });
     }
   }
 
@@ -214,6 +192,8 @@ export function run(args: CompileQtpArgs, graph: OntologyGraph) {
       // 법령이 정한 계획 내용 — 이 항목은 빠지면 안 된다
       legalContents: planContents(),
       testItemsByWorkType: testItemRefs,
+      additionalTests,
+      unresolvedWorkTypes,
       // 업무지침 별표 2 — 공종에 해당하는 구분·종별의 시험종목·시험방법·시험빈도 (원문 표를 행으로 푼 것)
       testStandardsByWorkType: standardRows,
       testStandard: {
@@ -253,6 +233,10 @@ export function run(args: CompileQtpArgs, graph: OntologyGraph) {
       usage:
         '이 패키지로 양식의 각 항목을 채운다. planTarget 에 missingInputs 가 있으면 그 입력을 확인한 뒤 다시 판정한다. 승인은 발주자.',
     },
-    mergeBasis(basis, schemaLegalBasisRefs(graph, 'quality_test_plan')),
+    mergeBasis(basis, schemaLegalBasisRefs(graph, 'quality_test_plan'),
+      [...testItemRefs, ...additionalTests].flatMap((r) => [r.workType, r.testItem, ...r.verifiedCriteria.map((c) => c.id)])
+        .map((id) => ({ type: 'ontology', id, priority: 2 }))),
+    unresolvedWorkTypes.length || additionalTests.length
+      ? { required: true, reason: '공종을 확인하고 별도 시험의 적용 조건을 현장 시방서와 대조하세요.' } : undefined,
   );
 }

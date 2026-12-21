@@ -1,0 +1,20 @@
+{
+  "byMaterial": {
+    "material.ready_mixed_concrete": {
+      "test.chloride": [
+        "굳지 아니한 콘크리트"
+      ]
+    }
+  },
+  "byWork": {
+    "work.hydraulic_structure": {
+      "includeSection": "수공구조물공사",
+      "projectOnly": [
+        "test.soil_compaction"
+      ]
+    },
+    "work.earthwork": {
+      "excludeSection": "수공구조물공사"
+    }
+  }
+}
