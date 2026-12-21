@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="442" viewBox="0 0 1040 442" role="img" aria-labelledby="title desc">
+  <title id="title">예제 현장 1층 A구획 보 B-01의 검측과 재확인</title>
+  <desc id="desc">예제 시방은 피복두께 40 mm 이상, 철근 간격 200 mm 이하입니다. 검측표 1호에서는 37 mm와 간격 누락을 발견했습니다. 재검측표 2호의 42 mm와 190 mm를 원본과 대조할 차례입니다.</desc>
+  <defs>
+    <pattern id="aggregate" width="42" height="36" patternUnits="userSpaceOnUse">
+      <path d="m7 9 6-4 2 6zM25 27l7-4-1 8z" fill="none" stroke="#a3b7c4" stroke-width="1.4"/>
+      <circle cx="8" cy="26" r="1.5" fill="#90aabd"/>
+      <circle cx="35" cy="11" r="1.5" fill="#90aabd"/>
+    </pattern>
+    <g id="section">
+      <path d="M0 0h128v136H0z" fill="#dfebf0"/>
+      <path d="M0 0h128v136H0z" fill="url(#aggregate)"/>
+      <path d="M0 136h128" stroke="#173e56" stroke-width="4"/>
+    </g>
+    <g id="steel" stroke="#113950">
+      <path d="M19 0v55q0 16 16 16h93" stroke-width="10" fill="none"/>
+      <circle fill="#ffcb4a" cx="46" cy="44" r="22" stroke-width="4"/>
+      <path d="m33 39 8-8m-8 19 19-19m-14 25 20-20M49 56l10-10" stroke-width="2.6"/>
+    </g>
+    <g id="down" fill="currentColor">
+      <path d="M-6-12 0 0 6-12z"/>
+    </g>
+  </defs>
+  <rect width="1040" height="442" rx="16" fill="#edf5f8"/>
+  <g font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif" fill="#102f48">
+    <text x="36" y="45" font-size="26" font-weight="700">보 B-01 · 철근 배근 검측</text>
+    <text x="1002" y="44" font-size="21" text-anchor="end">예제 시방   /   피복두께 40 mm 이상 · 철근 간격 200 mm 이하</text>
+    <path d="M36 67H1004" stroke="#bfd3de" stroke-width="2"/>
+    <g transform="translate(36 94)">
+      <text y="24" font-size="26" font-weight="700">검측표 1호</text>
+      <g transform="translate(0 53)">
+        <use href="#section"/>
+        <use href="#steel" y="4.5"/>
+        <g color="#ab4415">
+          <path d="M128 80.5h48m-48 55.5h48m-14-55.5V136" stroke="currentColor" stroke-width="2"/>
+          <use href="#down" transform="translate(162 80.5) rotate(180)"/>
+          <use href="#down" x="162" y="136"/>
+        </g>
+      </g>
+      <g transform="translate(201 0)">
+        <text y="24" font-size="23" fill="#a53b0b" font-weight="700">두 항목 재확인</text>
+        <text y="83" font-size="23">철근 간격</text>
+        <text y="121" font-size="31" font-weight="700" fill="#a53b0b">미측정</text>
+        <text y="157" font-size="23">피복두께</text>
+        <text y="195" font-size="31" font-weight="700" fill="#a53b0b">37 mm<tspan dx="12" font-size="21">3 mm 부족</tspan></text>
+      </g>
+    </g>
+    <path d="M461 190h41v-14l29 21-29 21v-14h-41z" fill="#38708a"/>
+    <g transform="translate(572 94)">
+      <text y="24" font-size="26" font-weight="700">재검측표 2호</text>
+      <g transform="translate(0 53)">
+        <use href="#section"/>
+        <use href="#steel" y="-3"/>
+        <g color="#066858">
+          <path d="M128 73h48m-48 63h48m-14-63V136" stroke="currentColor" stroke-width="2"/>
+          <use href="#down" transform="translate(162 73) rotate(180)"/>
+          <use href="#down" x="162" y="136"/>
+        </g>
+      </g>
+      <g transform="translate(201 0)">
+        <text y="24" font-size="23" fill="#056857" font-weight="700">조치 후 재측정</text>
+        <text y="83" font-size="23">철근 간격</text>
+        <text y="121" font-size="31" font-weight="700" fill="#056857">190 mm</text>
+        <text y="157" font-size="23">피복두께</text>
+        <text y="195" font-size="31" font-weight="700" fill="#056857">42 mm</text>
+      </g>
+    </g>
+    <path d="M0 330h1040v96q0 16-16 16H16Q0 442 0 426z" fill="#113650"/>
+    <g transform="translate(40 357)" stroke="#ffcf4d" stroke-width="4" fill="none" stroke-linecap="round">
+      <path d="M34 50H0V0h35l10 10v8M9 13h16M9 24h8" stroke-linejoin="round"/>
+      <circle cx="39" cy="37" r="14"/>
+      <path d="m49 47 12 12"/>
+    </g>
+    <text x="129" y="395" font-size="29" font-weight="700" fill="#ffcf4d">담당자 확인 대기</text>
+    <text x="386" y="379" font-size="23" fill="#fff">재측정한 두 값이 예제 기준에 들어옵니다.</text>
+    <text x="386" y="413" font-size="23" fill="#fff">담당자가 원본 기록을 대조하고 작업 여부를 결정합니다.</text>
+  </g>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">agent-quality-oss · 건설현장 품질관리, 검측부터 재확인까지</title>
+  <desc id="desc">철근 배근 단면도 옆 검측표에 현장 실측값과 확인이 필요한 항목이 표시되어 있습니다.</desc>
+  <defs>
+    <linearGradient id="paper">
+      <stop stop-color="#0a1c30"/><stop offset=".55" stop-color="#103554"/><stop offset="1" stop-color="#15586d"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#90d9ff" stroke-opacity=".12"/>
+    </pattern>
+    <pattern id="concrete" width="45" height="37" patternUnits="userSpaceOnUse">
+      <path d="m6 7 6 4-9 2zM26 29l7-4 1 6zM39 9l-3 4" stroke="#8ecadf" stroke-width="1.5" fill="none"/>
+      <circle cx="14" cy="27" r="1.6" fill="#8ecadf"/>
+    </pattern>
+    <g id="bar">
+      <circle r="11" fill="#ffda57" stroke="#10293e" stroke-width="3"/>
+      <path d="m-7 2 9-9m-4 14 9-9" stroke="#ab6710" stroke-width="2"/>
+    </g>
+    <g id="row">
+      <path d="M0 0h27m-27 9h55m18-5h23" stroke="#7698ac" stroke-width="5" stroke-linecap="round"/>
+      <rect x="116" y="-7" width="22" height="22" rx="4" fill="#147766"/>
+      <path d="m121 4 4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1200" height="320" fill="url(#paper)"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <g fill="none" stroke="#98d8eb" stroke-width="2">
+    <path d="M635 62h301M635 251h301M647 42v232m277-232v232" stroke-dasharray="12 5 2 5" opacity=".55"/>
+    <path d="M647 62h277v189H647Z" fill="url(#concrete)" stroke-width="3"/>
+    <rect x="667" y="82" width="237" height="149" rx="17" stroke="#b8f2fe" stroke-width="6"/>
+    <path d="M666 97l44 44m-27-59 44 44" stroke="#b8f2fe" stroke-width="5"/>
+    <path d="M647 28v25m277-25v25M635 38h301m-294 5 10-10m267 10 10-10M614 62h23m-23 189h23m-13-200v211m-5-195 10-10m-10 199 10-10"/>
+  </g>
+  <use href="#bar" x="684" y="99"/><use href="#bar" x="887" y="99"/>
+  <use href="#bar" x="684" y="214"/><use href="#bar" x="751" y="214"/>
+  <use href="#bar" x="820" y="214"/><use href="#bar" x="887" y="214"/>
+  <text x="785" y="168" fill="#d1f1ff" font-size="24" text-anchor="middle" font-family="Menlo, Consolas, monospace">B-01</text>
+  <g transform="translate(966 26) rotate(8)">
+    <rect x="-5" y="9" width="192" height="245" rx="14" fill="#081e33" opacity=".65"/>
+    <rect width="192" height="245" rx="14" fill="#2286a0" stroke="#76d5e9" stroke-width="3"/>
+    <rect x="12" y="15" width="168" height="216" rx="5" fill="#f2fbff"/>
+    <path d="M56 1h23a18 18 0 0 1 34 0h23v21H56Z" fill="#bcd7e4" stroke="#32667f" stroke-width="3"/>
+    <circle cx="96" cy="3" r="5" fill="#17415c"/>
+    <path d="M28 44h89" stroke="#234761" stroke-width="10"/>
+    <path d="M26 61h140M26 101h140M26 141h140M26 181h140" stroke="#c7dbe7" stroke-width="2"/>
+    <use href="#row" x="28" y="77"/><use href="#row" x="28" y="117"/>
+    <rect x="24" y="147" width="144" height="28" rx="5" fill="#ffedac"/>
+    <path d="M30 161h48m18 0h22" stroke="#ab6913" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="155" cy="161" r="11" fill="#a2520c"/>
+    <path d="M155 154v8m0 3v3" stroke="#fff" stroke-width="3"/>
+    <use href="#row" x="28" y="197"/>
+  </g>
+  <path d="M60 52h12l-9 22H51Zm20 0h12l-9 22H71Zm20 0h12l-9 22H91Z" fill="#ffcf3d"/>
+  <text x="129" y="72" fill="#deeff2" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="27" font-weight="bold">agent-quality-oss</text>
+  <g font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif" font-size="62" font-weight="800" letter-spacing="-2">
+    <text x="51" y="162" fill="#fff">건설현장 품질관리</text>
+    <text x="51" y="245" fill="#ffda57">검측부터 재확인까지</text>
+  </g>
+</svg>
