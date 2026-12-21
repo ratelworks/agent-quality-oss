@@ -16,6 +16,8 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { unpackDclx } from "../../src/lib/dclx.js";
+import { listSchemaIds } from "../../src/schemas/loader.js";
 import { requestRejection } from "../../src/lib/request-guard.js";
 import { resolveHttpAccess } from "../../src/server/http.js";
 
@@ -125,6 +127,51 @@ function testDecision(): void {
   check("HOST 를 이 컴퓨터 주소로 적으면 Cloud Run 이어도 전용", resolveHttpAccess({ HOST: "127.0.0.1", K_SERVICE: "svc" }).loopbackOnly);
 }
 
+/** 화면 예시·인쇄 본문·두 파일은 같은 양식을 가리키고 실제 초안을 건드리지 않는다. */
+async function testViewerDocuments(port: number, store: string): Promise<void> {
+  const post = (path: string, data: unknown) => send(port, {
+    path: "/api/" + path, method: "POST", body: JSON.stringify(data),
+    headers: { Host: `localhost:${port}`, Origin: `http://localhost:${port}`, "Content-Type": "application/json" },
+  });
+  for (const docId of listSchemaIds()) {
+    const form = JSON.parse((await post("form", { docId })).body);
+    const data = { docId, formValues: form.sample };
+    const sheet = JSON.parse((await post("sheet", data)).body);
+    const preview = JSON.parse((await post("preview", data)).body);
+    check(`폼: ${docId} 작성 예시는 실제 양식의 값`, Object.keys(form.sample).length > 0 &&
+      preview.document.problems.length === 0 && preview.document.unknownKeys.length === 0 &&
+      preview.document.requiredFilled > 0 && sheet.title === form.displayTitle && sheet.sections.length > 0);
+    const dclx = JSON.parse((await post("export-dclx", data)).body).file;
+    const xml = unpackDclx(Buffer.from(dclx.contentBase64, "base64")).documentXml;
+    check(`폼: ${docId} DocLang 정본`, dclx.fileName === docId + ".dclx" && xml.includes(`<doc_id>${docId}</doc_id>`));
+    const hwpx = JSON.parse((await post("export-hwpx", data)).body).file;
+    check(`폼: ${docId} 한글 서식 구분`, hwpx.fileName === docId + ".hwpx" &&
+      hwpx.hwpxLayout === (form.official ? "official_form" : "item_structure"));
+    if (docId === "inspection_request") {
+      check("폼: 검측 요구일시와 실명부 빈칸 보존", xml.includes("2026-12-22 09:30") &&
+        JSON.stringify(sheet).includes("2026-12-22 09:30") && sheet.sections[1].fields[0].table.lines.length === 3);
+    }
+    if (docId === "monthly_test_report") {
+      const table = sheet.sections[1].fields[0].table;
+      check("폼: 실시 횟수 누계와 계산 안내", table.lines[0][table.header.indexOf("누계 실시")] === "4" &&
+        sheet.notes.some((note: string) => note.includes("누계")));
+      check("폼: 원본 서식 밖의 공사명을 알리고 정본에는 보존", hwpx.notInForm.some((note: string) =>
+        note.includes(form.sample.projectName)) && xml.includes(form.sample.projectName));
+    }
+  }
+  check("폼: 예시 검토와 파일 다운로드는 임시 저장하지 않음", !existsSync(join(store, "drafts")));
+  for (const kind of ["hwpx", "dclx"]) {
+    const bad = await post("export-" + kind, { docId: "ncr", formValues: { reportDate: "2026-02-30" } });
+    check(`폼: 잘못된 날짜의 ${kind} 저장 차단`, bad.status === 422 && !JSON.parse(bad.body).file);
+  }
+  const save = { docId: "itp", revision: null, formValues: { workType: "철근 배근" } };
+  const first = await post("draft/save", save);
+  const stale = await post("draft/save", { ...save, formValues: {} });
+  const draft = JSON.parse(readFileSync(join(store, "drafts", "itp.json"), "utf8"));
+  check("폼: 같은 양식을 연 다른 창의 저장을 덮어쓰지 않음", first.status === 200 && stale.status === 409 &&
+    draft.formValues.workType === save.formValues.workType && draft.revision === JSON.parse(first.body).revision);
+}
+
 async function testViewer(): Promise<void> {
   const port = VIEWER_PORT;
   // 저장 폴더를 임시 폴더로 돌린다 — 임시 저장이 사용자 홈이 아니라 지정한 폴더에 가는지도 본다
@@ -143,6 +190,7 @@ async function testViewer(): Promise<void> {
       scriptProblem = err instanceof Error ? err.message : String(err);
     }
     check("폼: 화면 코드에 문법 오류가 없음", scriptProblem === "", scriptProblem);
+    await testViewerDocuments(port, store);
     const previewed = await send(port, {
       method: "POST",
       path: "/api/preview",
